@@ -37,7 +37,8 @@ class Run:
                 "corpus_sha256": index.corpus_hash,
                 "reply_actor": actor,
                 "prompt_version": PROMPT_VERSION,
-                "context_tokens": 4096,
+                "context_tokens": llm.settings.context_tokens,
+                "model_settings": llm.settings.model_dump(exclude={"host"}),
                 "limits": {
                     "searches": MAX_SEARCHES,
                     "clarifications": MAX_CLARIFICATIONS,

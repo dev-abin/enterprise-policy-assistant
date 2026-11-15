@@ -1,13 +1,13 @@
 """Use ChatOllama with policy-specific validation, repair retries, and tracing."""
 
 import json
-import os
 import time
 
 from httpx import Timeout
 from langchain_ollama import ChatOllama
 from ollama import Client
 
+from .config import load_settings
 from .limits import MAX_OUTPUT_REPAIRS
 from .prompts import SEARCH
 from .schemas import Search
@@ -18,8 +18,9 @@ class Ollama:
 
     def __init__(self, model=None):
         """Check the installed model and configure the LangChain chat client."""
-        self.model = model or os.getenv("POLICY_MODEL", "qwen3.5:4b")
-        self.url = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
+        self.settings = load_settings(model)
+        self.model = self.settings.model
+        self.url = self.settings.host.rstrip("/")
         tags = Client(host=self.url, trust_env=False, timeout=10).list()
         matches = [model for model in tags.models if model.model == self.model]
         if not matches:
@@ -29,12 +30,15 @@ class Ollama:
             model=self.model,
             base_url=self.url,
             reasoning=False,
-            num_ctx=4096,
-            num_predict=700,
-            temperature=0,
-            seed=42,
-            keep_alive="10m",
-            client_kwargs={"trust_env": False, "timeout": Timeout(180, connect=10)},
+            num_ctx=self.settings.context_tokens,
+            num_predict=self.settings.output_tokens,
+            temperature=self.settings.temperature,
+            seed=self.settings.seed,
+            keep_alive=self.settings.keep_alive,
+            client_kwargs={
+                "trust_env": False,
+                "timeout": Timeout(self.settings.timeout_seconds, connect=10),
+            },
         )
 
     def structured(self, role, prompt, context, schema, trace):

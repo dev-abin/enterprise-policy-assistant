@@ -8,15 +8,20 @@ from langchain_ollama import ChatOllama
 from ollama import Client
 
 import policy_qa.llm as llm_module
+from policy_qa import config
 from policy_qa.llm import Ollama
 from policy_qa.schemas import Draft, Search
 from policy_qa.traces import Trace
 
 
 @pytest.fixture
-def mock_ollama(monkeypatch):
+def mock_ollama(monkeypatch, tmp_path):
     """Exercise the real ChatOllama integration through an in-memory HTTP transport."""
     import json
+
+    monkeypatch.setattr(config, "ENV_FILE", tmp_path / ".env")
+    for field in config.Settings.model_fields.values():
+        monkeypatch.delenv(field.validation_alias, raising=False)
 
     requests = []
     responses = []
@@ -64,6 +69,22 @@ def mock_ollama(monkeypatch):
     )
     monkeypatch.setattr(llm_module, "ChatOllama", chat_model)
     return Ollama("test-model"), requests, responses
+
+
+def test_configured_settings_reach_chat_client(mock_ollama, monkeypatch):
+    monkeypatch.setenv("POLICY_CONTEXT_TOKENS", "8192")
+    monkeypatch.setenv("POLICY_OUTPUT_TOKENS", "1000")
+    monkeypatch.setenv("POLICY_TEMPERATURE", "0.4")
+    monkeypatch.setenv("POLICY_SEED", "7")
+    monkeypatch.setenv("POLICY_KEEP_ALIVE", "2m")
+    monkeypatch.setenv("POLICY_TIMEOUT_SECONDS", "45")
+    llm = Ollama("test-model")
+    client = llm.chat_model
+    assert (client.num_ctx, client.num_predict, client.temperature, client.seed) == (
+        8192, 1000, 0.4, 7
+    )
+    assert client.keep_alive == "2m"
+    assert client.client_kwargs["timeout"].read == 45
 
 
 def test_chatollama_structured_output_preserves_settings_citations_and_trace(

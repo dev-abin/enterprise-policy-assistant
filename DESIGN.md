@@ -65,7 +65,7 @@ Search, correction, and clarification counters persist across resumes. The searc
 
 `ChatOllama.with_structured_output()` requests JSON-schema outputs, and `bind_tools()` supplies the single allowed `search_documents` tool. Python validates and executes the chosen tool call. The official Ollama Python client checks that the selected model is installed and records its digest.
 
-Defaults: `qwen3.5:4b`, a 4,096-token context, 700-token output cap, temperature 0, seed 42, thinking disabled, and a ten-minute keep-alive. The same model is reused across roles. Repeatability remains dependent on runtime and hardware. Override the model and server before launch if needed:
+Defaults: `qwen3.5:4b`, a 4,096-token context, 700-token output cap, temperature 0, seed 42, thinking disabled, and a ten-minute keep-alive. The same model is reused across roles. Repeatability remains dependent on runtime and hardware. Model settings are validated in `src/policy_qa/config.py` and read from the repository-root `.env`; see `.env.example`. Process environment variables override that file, and an explicit model argument takes highest priority. Effective generation settings are recorded in run metadata. Restart the app after configuration changes. Alternatively, override the model and server before launch:
 
 ```powershell
 $env:POLICY_MODEL = 'qwen3.5:4b'

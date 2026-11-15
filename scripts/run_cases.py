@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", choices=["dev", "eval"], default="dev")
-    parser.add_argument("--model", default="qwen3.5:4b")
+    parser.add_argument("--model", help="Override POLICY_MODEL from environment or .env")
     parser.add_argument("--only")
     args = parser.parse_args()
     index, llm = PolicyIndex(), Ollama(args.model)

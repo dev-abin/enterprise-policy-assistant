@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import pytest
 from langgraph.types import Command
 
+from policy_qa.config import Settings
 from policy_qa.graph import ABSTENTION, build_graph
 from policy_qa.schemas import Clarification, Draft, HumanReply, Research, Review
 from policy_qa.traces import Trace
@@ -249,6 +250,7 @@ def test_tool_failure_is_error_not_abstention(tmp_path):
 
     class BrokenLLM:
         model, digest = "fake", "fake"
+        settings = Settings()
 
         def search_call(self, context, trace):
             raise ConnectionError("Ollama unavailable")
