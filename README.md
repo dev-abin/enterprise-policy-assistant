@@ -1,10 +1,8 @@
 # Enterprise policy question answering
 
-**Track A — Agentic / Multi-Agent AI · Scenario S2 — Enterprise Documents**
-
 Employees ask procedural questions across company policies. Three agents retrieve evidence, draft an answer, and check its support. The assistant asks for clarification when a user detail changes the applicable policy, and declines to answer when support is insufficient.
 
-The demonstration uses four synthetic policies covering expenses, leave, system access, and security incidents. No model training is performed. See [data documentation](data/README.md) for sources and limitations.
+The bundled corpus contains four synthetic policies covering expenses, leave, system access, and security incidents. No model training is performed. See [data documentation](data/README.md) for sources and limitations.
 
 ## Run locally
 
@@ -74,12 +72,9 @@ The frozen eight-question evaluation recorded **7/8 correct responses**, with co
 | `data/` | Synthetic policies and development/evaluation fixtures |
 | `scripts/` | Data generation, case execution, and score aggregation |
 | `tests/` | Graph, model-wrapper, and UI checks |
-| `results/` | Saved results, reviewed scores, and demonstration traces |
+| `results/` | Saved results, reviewed scores, and example traces |
 | [DESIGN.md](DESIGN.md) | Architecture, decisions, alternatives, message contracts, and limitations |
 
-## Submission artifacts
+## Current limitations
 
-- [Technical write-up (PDF)](technical_writeup.pdf)
-- [Narrated walkthrough video](https://drive.google.com/file/d/1GNcFqGk4Acifvh2jIrBfz_IQhbIDLlr7/view?usp=sharing)
-
-The prototype has no document permissions or durable session recovery; see the design for production considerations.
+There are no document permissions and no durable session recovery yet. See [failure handling and production limits](DESIGN.md#failure-handling-and-production-limits).

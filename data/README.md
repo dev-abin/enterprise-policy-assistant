@@ -1,6 +1,6 @@
 # Synthetic policy data
 
-Source: `scripts/generate_data.py`, authored for this assessment. The four fictional policies represent employee procedure questions. They contain 11 short sections with stable document/section IDs.
+Source: `scripts/generate_data.py`, written for this project. The four fictional policies represent employee procedure questions. They contain 11 short sections with stable document/section IDs.
 
 Generation is deterministic: every template is emitted once. No population sampling, randomness, or LLM synthesis is used. The script is the complete fixed value table: travel claims 30 calendar days, medical claims 60 calendar days, annual leave notice 10 working days, sick notification 10 a.m., temporary access 7 calendar days, permanent access review 90 calendar days, incident reporting 15 minutes. Roles, documents, and submission channels are also fixed in the script.
 
