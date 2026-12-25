@@ -57,13 +57,10 @@ def main():
         alerts = response.json()["data"]["alerts"]
     if args.expect_smoke:
         by_panel = {q["panel"]: q["result"] for q in queries}
-        assert (
-            float(by_panel["Questions started since exporter startup"][0]["value"][1])
-            == 5
-        )
+        assert float(by_panel["Questions asked"][0]["value"][1]) == 5
         outcomes = {
             r["metric"]["outcome"]: float(r["value"][1])
-            for r in by_panel["Completed outcomes since exporter startup"]
+            for r in by_panel["Question outcomes"]
         }
         assert outcomes == {
             "answered": 3,

@@ -53,8 +53,8 @@ Processing time covers retrieval, model calls, validation, and trace writes. It 
 
 Use the **Process** selector to switch between the app (`policy_app`) and evaluation runs (`policy_cases`).
 
-- Count panels show totals since the process started and reset when it restarts.
-- Rate and latency panels stay empty until there is recent traffic.
+- The tiles show totals since the process started and reset when it restarts.
+- The charts cover the last five minutes at each point, so they are empty when no question was asked recently.
 - Percentiles are estimated from histogram buckets and need more than a few questions to be meaningful.
 
 Example queries:
