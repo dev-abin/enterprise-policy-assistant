@@ -217,7 +217,7 @@ def test_no_fourth_clarification(tmp_path):
 
 def test_blank_reply_is_not_approval():
     with pytest.raises(ValueError):
-        HumanReply(action="confirm", text=" ")
+        HumanReply(action="correct", text=" ")
 
 
 def test_abstention_does_not_publish_unverified_diagnostics(tmp_path):

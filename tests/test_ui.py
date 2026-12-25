@@ -133,3 +133,65 @@ def test_ui_cancel_allows_next_question(monkeypatch):
     at.chat_input[0].set_value("What is the leave policy?").run()
     assert FakeRun.calls[-1] == ("start", "What is the leave policy?")
     assert not at.exception
+
+
+def test_ui_option_click_sends_the_choice_as_the_reply(monkeypatch):
+    at = app(monkeypatch)
+    at.chat_input[0].set_value("When should I claim?").run()
+    assert [b.label for b in at.button] == ["Travel", "Medical", "Cancel question"]
+    next(b for b in at.button if b.label == "Medical").click().run()
+    assert FakeRun.calls == [
+        ("start", "When should I claim?"),
+        ("resume", "Medical", False),
+    ]
+    assert [m["text"] for m in at.session_state["messages"]] == [
+        "When should I claim?",
+        "Which claim?",
+        "Medical",
+        "30 calendar days",
+    ]
+    assert not at.button
+    assert not at.exception
+
+
+def test_ui_repeated_clarification_shows_only_the_new_options(monkeypatch):
+    at = app(monkeypatch)
+
+    def ask_again(self, text="", cancel=False):
+        self.calls.append(("resume", text, cancel))
+        self.pending = {"question": "Which trip?", "options": ["Domestic", " "]}
+
+    monkeypatch.setattr(FakeRun, "resume", ask_again)
+    at.chat_input[0].set_value("When should I claim?").run()
+    at.button[0].click().run()
+    # Blank options are skipped, and the earlier click is not sent twice.
+    assert [b.label for b in at.button] == ["Domestic", "Cancel question"]
+    assert FakeRun.calls[1:] == [("resume", "Travel", False)]
+    at.button[0].click().run()
+    assert FakeRun.calls[-1] == ("resume", "Domestic", False)
+    assert not at.exception
+
+
+def test_ui_hides_choices_while_processing(monkeypatch):
+    at = app(monkeypatch)
+    at.chat_input[0].set_value("When should I claim?").run()
+    cleared = []
+    empty = ui.st.empty
+
+    def tracked_empty():
+        placeholder = empty()
+        clear = placeholder.empty
+        placeholder.empty = lambda: cleared.append(True) or clear()
+        return placeholder
+
+    resume = FakeRun.resume
+
+    def check_then_resume(self, text="", cancel=False):
+        assert cleared
+        resume(self, text, cancel)
+
+    monkeypatch.setattr(ui.st, "empty", tracked_empty)
+    monkeypatch.setattr(FakeRun, "resume", check_then_resume)
+    at.button[0].click().run()
+    assert FakeRun.calls[-1] == ("resume", "Travel", False)
+    assert at.session_state["messages"][-1]["text"] == "30 calendar days"

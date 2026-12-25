@@ -64,6 +64,8 @@ On the eight held-out questions, an earlier version of the workflow answered 7 c
 
 ## Monitoring
 
+Set `POLICY_METRICS_ENABLED=true` in `.env`, then run:
+
 ```powershell
 docker compose up -d --wait
 .\.venv\Scripts\python.exe scripts/serve_app.py

@@ -28,8 +28,6 @@ Warm passes averaged **8.84 s** per question, with a median of 8.33 s and a rang
 
 Model calls account for 98.8% of warm response time. Retrieval, validation, and trace writes took 0.3 s or less per question. Caching retrieval results would therefore have little effect on latency; reducing model calls would have the most.
 
-The [2026-11-15 baseline](../2026-11-15-qwen4b/README.md) averaged 8.47 s. The model build and the application both changed between the two, so the difference cannot be attributed to either one.
-
 Twelve warm measurements are too few for a reliable p95, and concurrent requests were not tested.
 
 Raw results: [first pass](initial.json), [warm 1](warm-1.json), [warm 2](warm-2.json), [warm 3](warm-3.json).

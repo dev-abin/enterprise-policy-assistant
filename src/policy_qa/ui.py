@@ -58,28 +58,41 @@ def main():
                 render_answer(message)
             else:
                 st.markdown(message["text"])
+    controls = st.empty()
+    choice = None
     if run and run.pending:
-        st.info(
-            "Waiting for your clarification. Your next reply continues this question."
-        )
-        if st.button("Cancel question"):
-            run.resume(cancel=True)
-            st.session_state.messages.append(
-                {"role": "assistant", "text": "Question cancelled."}
+        with controls.container():
+            st.info(
+                "Waiting for your clarification. Choose an option or type your own reply."
+                if run.pending["options"]
+                else "Waiting for your clarification. Your next reply continues this question."
             )
-            st.rerun()
+            # The message count keeps keys unique across repeated clarifications.
+            turn = len(st.session_state.messages)
+            for number, option in enumerate(run.pending["options"]):
+                if option.strip() and st.button(option, key=f"option-{turn}-{number}"):
+                    choice = option
+            if st.button("Cancel question"):
+                run.resume(cancel=True)
+                st.session_state.messages.append(
+                    {"role": "assistant", "text": "Question cancelled."}
+                )
+                st.rerun()
 
-    text = st.chat_input(
+    typed = st.chat_input(
         "Reply to the clarification"
         if run and run.pending
         else "Ask about a company policy",
     )
+    text = choice or typed
     if not text or not text.strip():
         return
     if len(text) > 2000:
         st.error("Please keep your message within 2,000 characters.")
         return
     st.session_state.messages.append({"role": "user", "text": text})
+    # A click during processing would interrupt the script and lose the answer.
+    controls.empty()
     try:
         with st.spinner("Checking policy evidence..."):
             if run and run.pending:
@@ -93,12 +106,9 @@ def main():
                 st.session_state.run = run
                 run.start(text)
         if run.pending:
-            prompt = run.pending["question"]
-            if run.pending["options"]:
-                prompt += "\n\n" + "\n".join(
-                    "- " + item for item in run.pending["options"]
-                )
-            st.session_state.messages.append({"role": "assistant", "text": prompt})
+            st.session_state.messages.append(
+                {"role": "assistant", "text": run.pending["question"]}
+            )
         else:
             final = run.state["final"]
             sources = [

@@ -117,7 +117,7 @@ Participants are `user`, `human`, `researcher`, `writer`, `verifier`, `retrieval
 | `draft` | `Draft(answer: str, source_ids: list[str], abstain: bool)` |
 | `review` | `Review(scope_check: str, verdict: accept/retrieve/revise/clarify/abstain, feedback: str, source_ids: list[str], clarification: Clarification)`; the deterministic citation guard emits verdict, feedback, and IDs |
 | `clarification_request` | `Clarification(interpretation: str, question: str, options: list[str])` |
-| `clarification_response` | `HumanReply(action: confirm/correct/cancel, text: str)`; non-cancel replies must be nonempty |
+| `clarification_response` | `HumanReply(action: correct/cancel, text: str)`; non-cancel replies must be nonempty |
 | `final` | `Final(status: answered/abstained/cancelled, answer: str, source_ids: list[str])` |
 | `error` | `{stage: str, code: str, message: str}` for graph errors |
 | `model_call` | Model request, native LangChain response, elapsed seconds, and validation errors when present |
