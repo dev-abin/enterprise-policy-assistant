@@ -1,4 +1,4 @@
-"""UI event routing tests; no model calls and no simulated human claims."""
+"""Check UI event routing without model calls."""
 
 from pathlib import Path
 from types import SimpleNamespace

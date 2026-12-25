@@ -1,89 +1,89 @@
-# Enterprise policy question answering
+# Enterprise Policy Assistant
 
-Employees ask procedural questions across company policies. Three agents retrieve evidence, draft an answer, and check its support. The assistant asks for clarification when a user detail changes the applicable policy, and declines to answer when support is insufficient.
+A local question-answering assistant for company policies. Three agents retrieve policy evidence, draft an answer, and verify it before it reaches the user. The assistant asks a follow-up question when the answer depends on the user's situation, and declines to answer when the policies do not cover the request.
 
-The bundled corpus contains four synthetic policies covering expenses, leave, system access, and security incidents. No model training is performed. See [data documentation](data/README.md) for sources and limitations.
+- **Cited answers:** every citation shows its source file and section.
+- **Clarification:** an ambiguous question pauses the workflow and resumes with the user's reply.
+- **Bounded execution:** searches, corrections, clarifications, and output repairs all have fixed limits.
+- **Local inference:** runs on Ollama, with no external LLM API key.
+- **Monitoring:** Prometheus metrics, alert rules, and a provisioned Grafana dashboard.
 
-## Run locally
+Built with LangGraph, LangChain, Ollama, Chroma, and Streamlit. See [DESIGN.md](DESIGN.md) for the architecture and design decisions.
 
-Prerequisites: Python **3.12** (tested: 3.12.10) and Ollama (tested: 0.34.4). Python dependencies are pinned in `requirements.txt`.
+## Getting started
 
-Start Ollama in one PowerShell terminal, unless its desktop service is already running:
+Requirements: Python 3.12 and [Ollama](https://ollama.com). Tested with Python 3.12.10 and Ollama 0.40.15 on Windows.
+
+With Ollama running, execute these commands from the repository root in PowerShell:
 
 ```powershell
-ollama serve
-```
-
-From the repository root in a second terminal:
-
-```powershell
-ollama pull qwen3.5:4b  # Only if the model is not installed
+ollama pull qwen3.5:4b
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env  # First setup only; edit .env for local settings
-.\.venv\Scripts\python.exe scripts/generate_data.py
+Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Open [localhost:8501](http://127.0.0.1:8501). The first index creation downloads approximately 79 MB of embedding weights; later runs reuse the local cache. No external LLM API key is needed. Model tags can change; the evaluated model digest is recorded in [error analysis](results/error_analysis.md).
+Open [http://127.0.0.1:8501](http://127.0.0.1:8501). The first question downloads about 79 MB of embedding weights and builds the search index; later runs reuse both.
 
-### Configuration
+### Example questions
 
-Edit the repository-root `.env` to select `POLICY_MODEL`, `OLLAMA_HOST`, context/output
-token limits, temperature, seed, keep-alive, and request timeout. Supported variables
-and defaults are listed in [.env.example](.env.example). All three agents share the
-selected model, which must already be installed (`ollama pull <model>`).
+| Question | Behavior |
+|---|---|
+| When should I submit my travel expense claim? | Answers with a citation |
+| When should I submit my claim? | Asks whether you mean travel or medical expenses |
+| What is the monthly parking reimbursement limit? | Declines, because no policy covers it |
 
-Both the app and case runner read this file regardless of the working directory.
-Priority: explicit model argument (`--model` for the case runner), then process
-environment variables, then `.env`, then built-in defaults. Blank or invalid numeric
-settings raise validation errors. `.env` is ignored by Git; `.env.example` is tracked.
-Restart Streamlit after changing configuration because its model client is retained
-in session state. Changes to model settings require a new evaluation; saved historical
-scores do not apply automatically.
+## Configuration
 
-Try “When should I submit my travel expense claim?” For clarification, ask “When should I submit my claim?” and reply “Travel expenses.” After an answer, type the next question in the same chat input. Citations show the source file name and section title on hover. Cancel a pending clarification before switching questions.
+Settings are read from `.env` in the repository root. [.env.example](.env.example) lists every variable with its default, including the model, Ollama host, token limits, temperature, seed, and timeout.
 
-## Observability
+Process environment variables override `.env`. Restart the app after changing a setting. All three agents use the same model, which must already be installed in Ollama.
 
-The [monitoring setup](monitoring/README.md) provides a local Prometheus exporter,
-a Docker Compose stack for Prometheus/Grafana, a provisioned dashboard, and
-controlled smoke traffic. Start the app with
-`.\.venv\Scripts\python.exe scripts/serve_app.py` to expose metrics before a browser
-connects. The dashboard separates app traffic from development runs. Distributed
-tracing is not implemented yet.
-
-## Tests and evaluation
+## Tests
 
 ```powershell
-# Automated tests; no live Ollama calls
 .\.venv\Scripts\python.exe -m pytest -q
-
-# Development cases
-.\.venv\Scripts\python.exe scripts/run_cases.py --split dev
-
-# Fresh evaluation run
-.\.venv\Scripts\python.exe scripts/run_cases.py --split eval
-
-# Reproduce aggregate metrics from the saved reviewed labels
-.\.venv\Scripts\python.exe scripts/summarize_results.py
 ```
 
-Fresh runs save timestamped results and full JSONL traces in `results/`. Automated clarification replies are labelled simulated. Review new outputs against the policies before scoring; the scoring script aggregates saved labels and does not judge new answers.
+The tests use a mocked model, so Ollama is not required. [CI](.github/workflows/ci.yml) runs them on pull requests and pushes to `master`, together with lint and monitoring configuration checks.
 
-The frozen eight-question evaluation recorded **7/8 correct responses**, with correct abstention on two unsupported questions. These results describe the earlier implementation, prompts, and execution limits; they do not measure the current revision or establish production accuracy. See [results and failure analysis](results/error_analysis.md) and [saved metrics](results/evaluation.json).
+## Evaluation
 
-## Project guide
+```powershell
+# Development questions
+.\.venv\Scripts\python.exe scripts/run_cases.py --split dev
 
-| Location | Contents |
+# Held-out questions
+.\.venv\Scripts\python.exe scripts/run_cases.py --split eval
+```
+
+Each run needs Ollama and writes its results and traces to `results/`.
+
+On the eight held-out questions, an earlier version of the workflow answered 7 correctly and declined both unsupported questions. The current prompts and execution limits have not been re-evaluated on that set. See the [evaluation report](results/error_analysis.md) for the scoring method and failure analysis, and the [latency baseline](results/baselines/2026-12-25-qwen4b/README.md) for current response times.
+
+## Monitoring
+
+```powershell
+docker compose up -d --wait
+.\.venv\Scripts\python.exe scripts/serve_app.py
+```
+
+This starts Prometheus and Grafana in Docker and the app with its metrics endpoint. The dashboard is at [http://127.0.0.1:3000/d/policy-qa/policy-qa](http://127.0.0.1:3000/d/policy-qa/policy-qa). See the [monitoring guide](monitoring/README.md) for metric definitions and alerts.
+
+## Project structure
+
+| Path | Contents |
 |---|---|
-| `app.py`, `src/policy_qa/` | Streamlit entry point, agents, graph, retrieval, model client, schemas, and traces |
-| `data/` | Synthetic policies and development/evaluation fixtures |
-| `scripts/` | Data generation, case execution, and score aggregation |
-| `tests/` | Graph, model-wrapper, and UI checks |
-| `results/` | Saved results, reviewed scores, and example traces |
-| [DESIGN.md](DESIGN.md) | Architecture, decisions, alternatives, message contracts, and limitations |
+| `app.py`, `src/policy_qa/` | Streamlit app, agents, workflow graph, retrieval, and metrics |
+| `data/` | [Synthetic policies](data/README.md) and evaluation questions |
+| `monitoring/` | Prometheus, alert, and Grafana configuration |
+| `scripts/` | Data generation, evaluation, and monitoring utilities |
+| `tests/` | Automated tests |
+| `results/` | Evaluation results, latency baselines, and example traces |
 
-## Current limitations
+## Limitations
 
-There are no document permissions and no durable session recovery yet. See [failure handling and production limits](DESIGN.md#failure-handling-and-production-limits).
+- The bundled policies are synthetic, short, and free of conflicting versions.
+- There is no authentication or document-level access control.
+- Paused questions are held in memory and do not survive a restart.

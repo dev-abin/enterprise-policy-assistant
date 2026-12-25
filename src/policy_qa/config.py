@@ -10,7 +10,7 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
 class Settings(BaseModel):
-    """Validated model settings; defaults preserve the original runtime behavior."""
+    """Validated model and metrics settings."""
 
     model_config = ConfigDict(
         extra="ignore", str_strip_whitespace=True, allow_inf_nan=False

@@ -1,4 +1,4 @@
-"""Verify provisioned dashboard queries through Grafana's actual Prometheus proxy."""
+"""Check that every dashboard query succeeds through Grafana."""
 
 import argparse
 import json

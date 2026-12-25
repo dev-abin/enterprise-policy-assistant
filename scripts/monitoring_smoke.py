@@ -1,4 +1,4 @@
-"""Generate real dev traffic and one explicitly synthetic workflow error."""
+"""Run the development questions and one simulated failure to test monitoring."""
 
 import argparse
 import sys

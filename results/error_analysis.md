@@ -1,67 +1,62 @@
-# Evaluation and error analysis
+# Evaluation report
 
-## Frozen evaluation
+## Setup
 
-Implementation evaluated: commit `1c0adf84e52e581e5f17193f608f1cbde8641e30`. Data fixtures were committed before development in `04fb44e`. The eight held-out questions were run once after development checks. The system received the policy corpus but not expected answers. No model weights were trained.
+The workflow was run once on the eight held-out questions in `data/eval.jsonl`.
 
-Model: installed `qwen3.5:4b`, digest `2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd`. Ollama 0.34.4, Python 3.12.10, RTX 4060 Laptop 8 GB, approximately 32 GB system RAM. The ambiguous case used a predefined simulated reply containing only the missing user circumstance.
+| Setting | Value |
+|---|---|
+| Model | `qwen3.5:4b`, digest `2a654d98e6fb` |
+| Runtime | Ollama 0.34.4, Python 3.12.10 |
+| Hardware | RTX 4060 Laptop GPU (8 GB), 32 GB RAM |
+| Prompt version | 1 |
+| Limits | 1 clarification, 1 correction, 1 output repair |
 
-| Metric | Three-agent graph |
+The ambiguous question used a predefined reply containing only the missing user detail.
+
+## Results
+
+| Metric | Result |
 |---|---:|
-| Overall correct responses | 7/8 (87.5%) |
-| Supported policy claims in non-abstaining answers | 16/16 |
+| Correct responses | 7/8 (87.5%) |
+| Supported policy claims | 16/16 |
 | Correct abstentions on unsupported questions | 2/2 |
 | Unnecessary abstentions on answerable questions | 0/6 |
-| Mean elapsed time per question | 8.21 s |
-| Median elapsed time per question | 7.44 s |
+| Mean time per question | 8.21 s |
+| Median time per question | 7.44 s |
 | Total model calls | 34 |
-| Clarification on ambiguous access question | Yes, then resumed |
 
-Counts were reviewed by the coding assistant against source text, not by an independent human or a blinded judge. `reviewed_scores.json` records the reviewed claims and per-case decisions; `summarize_results.py` aggregates those labels into `evaluation.json`. The aggregation is reproducible; semantic review is not an automatic benchmark. Citation support excludes abstentions/process commentary but overall correctness includes false extra assertions, which explains the differing scores.
+A response is correct when it contains every requested fact, or abstains when the policies have no answer, and adds no false statement. Claim support covers policy statements in answered questions only.
 
-Timing is one local run, with warmed model state and simulated evaluation replies; it excludes real human waiting and initial model/index download. It is not a hardware benchmark. The cold-start smoke test took approximately 74 seconds including about 45 seconds of model loading; warm execution was much faster. The four policies are short and simple, and evaluation is question-level holdout with some shared policy facts. Eight examples do not establish general superiority or production accuracy.
+Labels come from a single review pass against the policy text. They were not blinded or independently verified. They are stored in [reviewed_scores.json](reviewed_scores.json), and `scripts/summarize_results.py` combines them with [eval-agents.json](eval-agents.json) to produce [evaluation.json](evaluation.json).
 
-## Held-out failure and subsequent fix
+Timings use a warm model and exclude human waiting time and initial downloads.
 
-`eval-08` asked for the daily international-travel meal allowance, which is absent. The graph correctly abstained. However, it copied verifier feedback into its final answer, including: “No search for a specific monetary policy document was performed or indicated as available.” The actual tool query was `daily meal allowance amount international travel`. This unnecessary process assertion was unsupported, so the graph's response was marked incorrect overall despite its correct abstention.
+## Failure: unsupported statement in an abstention
 
-Root cause: diagnostic feedback was promoted into user-facing text without verification. The verifier reviewed the writer's draft but not the new text introduced by the finalization node.
+`eval-08` asked for the daily meal allowance for international travel, which no policy covers. The assistant correctly abstained, but its answer also stated that no search for a specific monetary policy had been performed. The trace shows a search for `daily meal allowance amount international travel`, so the response was scored as incorrect.
 
-After recording the frozen results, finalization was changed to use a fixed evidence-limitation statement for verifier-requested abstentions. Internal feedback stays in execution traces instead of being appended to the answer. A focused test covers this fix. A separate model regression check was also run during development; its result and trace are not kept in the repository. The original 7/8 score is preserved; the regression is not a fresh held-out evaluation.
+**Cause:** the final step copied the verifier's internal feedback into the answer. The verifier had checked the writer's draft, but not this added text.
 
-## Development failures
+**Fix:** abstentions requested by the verifier now use a fixed message, and internal feedback stays in the trace. A regression test covers this behavior. The score above predates the fix.
 
-Development exposed the following failures. Intermediate development runs are not kept in the repository:
+## Issues found during development
 
-- Initially the writer supplied correct structured source IDs but omitted inline brackets. A strict formatting guard caused unnecessary abstention. Source IDs now drive the UI citations, and application checks reject nonexistent IDs.
-- Both tested 4B and 9B variants initially answered an ambiguous claim question with a menu of alternatives. An explicit scope-check field before the routing decision produced the required clarification behavior; 9B was not selected simply because it was larger.
-- A nullable clarification object remained null even when the model selected `clarify`. A consistently shaped object is now used, with a non-displayed placeholder for other decisions.
-- The verifier requested extra details beyond the user's question, exhausting the correction limit. Its instructions were narrowed to correctness and completeness for the actual request.
-- The researcher sometimes cited a document name instead of a section ID. Model output schemas now restrict source IDs to the exact retrieved chunk IDs, with application checks afterward.
-
-All four final development cases completed as intended. The final held-out run used the resulting configuration, with no question-specific branches or hard-coded policy answers.
+| Issue | Resolution |
+|---|---|
+| The writer returned correct source IDs but omitted inline citations, causing unnecessary abstentions. | Citations are rendered from structured source IDs, and unknown IDs are rejected. |
+| Both the 4B and 9B models answered ambiguous questions with a list of alternatives. | Agents state the applicable scope before choosing the next step. |
+| The model left the clarification field empty when asking for clarification. | The field is always required, with a placeholder when unused. |
+| The verifier requested details the user had not asked for and exhausted the correction limit. | Its instructions now cover only the original question. |
+| The researcher cited document names instead of section IDs. | The output schema accepts only the retrieved section IDs. |
 
 ## Example traces
 
-1. **Success, full three-agent flow:** [traces/success.jsonl](traces/success.jsonl). Explicit travel-expense deadline question; retrieval, researcher assessment, writer draft, verifier acceptance, final response. No clarification required.
-2. **Ambiguous-request edge case with a real human reply:** [traces/clarification.jsonl](traces/clarification.jsonl). Question: “When should I submit my claim?” The agent asked which claim type. The actual user selected “Travel expense”; the same graph run resumed and answered with the 30-calendar-day rule. This trace records real human input, not an evaluation fixture.
+- [Direct question](traces/success.jsonl): retrieval, drafting, verification, and a cited answer.
+- [Ambiguous question](traces/clarification.jsonl): the assistant asks which claim type applies, then resumes with the user's reply.
 
-An additional historical Streamlit integration check used an explicitly labelled automated reply. It verified chat interruption, resume, source display, disabled input after completion in the earlier interface, and no additional model calls on rerender. At that stage the focused suite had 13 passing tests. Its trace has been archived locally; the current UI allows a new question directly after completion, and the automated suite has since expanded.
+Both traces were recorded with prompt version 1. The `trace` paths in `eval-agents.json` refer to per-question logs that are not included in the repository.
 
-## Retained evaluation files
+## Limitations
 
-`eval-agents.json` retains the original evaluation outputs byte for byte under a shorter filename. `reviewed_scores.json` supplies the reviewed labels, and `scripts/summarize_results.py` reproduces `evaluation.json` from those two files. The answers, scores, model metadata, and timings are unchanged.
-
-Only the two full example traces above are included. The `trace` fields inside the evaluation outputs preserve original per-case run paths; those detailed logs are archived locally and are not repository links. Development runs, ordinary chat sessions, and regression logs are excluded from the tracked results folder. The retained traces preserve their original event IDs and contents and describe the earlier implementation, not a fresh execution of the current revision.
-
-## What this establishes
-
-### Subsequent prompt revision
-
-On 27 October 2026, system prompts were moved to `src/policy_qa/prompts.py` and revised as prompt version 2. Role tasks, evidence boundaries, clarification versus missing-fact decisions, and schema contracts are now explicit. Retrieval uses the same shared evidence rules. New graph traces record the prompt version.
-
-Development checks of the four existing cases with this prompt revision confirmed the direct deadline, clarification/resume, missing-policy abstention and incident-contact behaviors against the source sections. The clarification reply was simulated, as recorded in the archived run. The 13 focused tests at that stage also passed. These are development checks, not a fresh held-out evaluation or evidence of an accuracy improvement. The frozen scores above describe the original evaluated configuration.
-
-The implementation demonstrates agent collaboration, tool-use, observability, and human-checkpoint behaviors on the recorded cases. The graph provides explicit control over clarification and review, with additional model calls and latency. The small synthetic evaluation does not establish production reliability or prove that separate agents improve answer quality.
-
-Before production, use real permissioned policies, independently review evaluation labels, test contradictory versions and prompt injection, and add retrieval-time authorization and durable session state. These are limitations and future alternatives, not implemented features.
+Eight questions over a small synthetic corpus do not establish production accuracy, or show that separate agents outperform a single-pass approach. Prompt version 2, the higher execution limits, and later changes to the model client have been checked on the development questions only.

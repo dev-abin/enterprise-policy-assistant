@@ -1,6 +1,6 @@
 {
-  "reviewer": "Coding assistant inspection of saved outputs against source text; not an independent human or blinded evaluation.",
-  "metric_definition": "Overall correctness requires all requested facts or justified abstention and no added false factual/process assertion. Citation support counts atomic company-policy claims in non-abstaining answers; abstentions and process commentary are excluded from that denominator but checked for overall correctness.",
+  "reviewer": "Labels from a single review pass against the source text; not blinded or independently verified.",
+  "metric_definition": "A response is correct when it contains every requested fact, or justifiably abstains, and adds no false statement. Citation support counts policy claims in answered questions only.",
   "implementation_commit": "1c0adf84e52e581e5f17193f608f1cbde8641e30",
   "systems": {
     "agents": {

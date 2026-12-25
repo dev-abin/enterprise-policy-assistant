@@ -1,4 +1,4 @@
-"""Run development or frozen evaluation cases; replies are explicitly simulated."""
+"""Run development or held-out questions using predefined clarification replies."""
 
 import argparse
 import hashlib
