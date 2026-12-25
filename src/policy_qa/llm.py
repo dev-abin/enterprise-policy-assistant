@@ -14,6 +14,17 @@ from .prompts import SEARCH
 from .schemas import Search
 
 
+def restrict_source_ids(output_schema, ids):
+    """Allow only retrieved section IDs as sources, or none without evidence."""
+    source_ids = output_schema.get("properties", {}).get("source_ids")
+    if source_ids is not None:
+        if ids:
+            source_ids["items"] = {"type": "string", "enum": ids}
+        else:
+            source_ids["maxItems"] = 0
+    return output_schema
+
+
 class Ollama:
     """Wrap ChatOllama with the output contracts used by the policy agents."""
 
@@ -44,16 +55,8 @@ class Ollama:
 
     def structured(self, role, prompt, context, schema, trace):
         """Use native structured output and validate the agent's schema and citations."""
-        output_schema = schema.model_json_schema()
         ids = [e["chunk_id"] for e in context.get("evidence", [])]
-        if "source_ids" in output_schema.get("properties", {}):
-            if ids:
-                output_schema["properties"]["source_ids"]["items"] = {
-                    "type": "string",
-                    "enum": ids,
-                }
-            else:
-                output_schema["properties"]["source_ids"]["maxItems"] = 0
+        output_schema = restrict_source_ids(schema.model_json_schema(), ids)
         client = self.chat_model.with_structured_output(
             output_schema, method="json_schema", include_raw=True
         )

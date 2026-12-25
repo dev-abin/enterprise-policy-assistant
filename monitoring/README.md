@@ -39,8 +39,6 @@ All ports are bound to `127.0.0.1`. Grafana allows anonymous viewing and uses it
 | `policy_questions_started_total` | New questions; resuming after a clarification is not counted |
 | `policy_questions_completed_total{outcome}` | Questions that were answered, abstained, cancelled, or failed |
 | `policy_question_processing_seconds{outcome}` | Processing time per question, excluding time spent waiting for the user |
-| `policy_invocations_total{outcome}` | Workflow starts and resumes, including those that paused |
-| `policy_invocation_duration_seconds` | Duration of each start or resume |
 | `policy_active_invocations` | Workflows currently running; paused questions are excluded |
 | `policy_clarifications_total` | Pauses for user clarification |
 | `policy_model_calls_total{role,outcome}` | Model calls by agent: success, invalid output, or error |

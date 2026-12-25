@@ -76,9 +76,9 @@ class Review(StrictModel):
 
 
 class HumanReply(StrictModel):
-    """Represent the user's confirmation, correction, or cancellation."""
+    """Represent the user's clarification reply or cancellation."""
 
-    action: Literal["confirm", "correct", "cancel"]
+    action: Literal["correct", "cancel"]
     text: str = Field(default="", max_length=2000)
 
     @model_validator(mode="after")

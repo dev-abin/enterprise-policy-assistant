@@ -115,11 +115,8 @@ class Run:
             )
             raise
         finally:
-            elapsed = time.perf_counter() - started
-            self._processing_seconds += elapsed
+            self._processing_seconds += time.perf_counter() - started
             metrics.ACTIVE.dec()
-            metrics.DURATION.observe(elapsed)
-            metrics.INVOCATIONS.labels(outcome).inc()
             if outcome == "paused":
                 metrics.CLARIFICATIONS.inc()
             else:

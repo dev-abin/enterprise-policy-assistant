@@ -61,7 +61,7 @@ def build_graph(agents, trace):
             goto="clarify",
         )
 
-    def research(state) -> Command[Literal["writer", "clarify", "finish"]]:
+    def research_node(state) -> Command[Literal["writer", "clarify", "finish"]]:
         """Gather evidence within the search budget and select the next step."""
         if state["searches"] >= MAX_SEARCHES:
             return abstain("The bounded search budget was exhausted.")
@@ -75,7 +75,7 @@ def build_graph(agents, trace):
             return clarification_route(state, result.clarification, update)
         return Command(update=update, goto="writer")
 
-    def clarify(state) -> Command[Literal["researcher", "finish"]]:
+    def clarify_node(state) -> Command[Literal["researcher", "finish"]]:
         """Pause for a human reply, then cancel or restart research with its scope."""
         # This node restarts on resume. Do not perform effects before interrupt().
         reply = HumanReply.model_validate(interrupt(state["clarification"]))
@@ -105,12 +105,12 @@ def build_graph(agents, trace):
             goto="researcher",
         )
 
-    def writer(state):
+    def writer_node(state):
         """Draft an answer and send it to the verifier."""
         result = agents.write(state)
         return {"draft": result.model_dump()}
 
-    def verifier(
+    def verifier_node(
         state,
     ) -> Command[Literal["researcher", "writer", "clarify", "finish"]]:
         """Check citations and route the review within the correction limit."""
@@ -165,7 +165,7 @@ def build_graph(agents, trace):
             goto="researcher" if verdict == "retrieve" else "writer",
         )
 
-    def finish(state):
+    def finish_node(state):
         """Record the final answer, abstention, or cancellation in the trace."""
         trace.emit(
             "orchestrator", "user", "final", Final.model_validate(state["final"])
@@ -173,11 +173,11 @@ def build_graph(agents, trace):
         return {}
 
     graph = StateGraph(State)
-    graph.add_node("researcher", research)
-    graph.add_node("clarify", clarify)
-    graph.add_node("writer", writer)
-    graph.add_node("verifier", verifier)
-    graph.add_node("finish", finish)
+    graph.add_node("researcher", research_node)
+    graph.add_node("clarify", clarify_node)
+    graph.add_node("writer", writer_node)
+    graph.add_node("verifier", verifier_node)
+    graph.add_node("finish", finish_node)
 
     graph.add_edge(START, "researcher")
     graph.add_edge("writer", "verifier")

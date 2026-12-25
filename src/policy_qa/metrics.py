@@ -32,18 +32,6 @@ PROCESSING = Histogram(
     buckets=BUCKETS,
     registry=REGISTRY,
 )
-INVOCATIONS = Counter(
-    "policy_invocations",
-    "Graph start/resume invocations",
-    ["outcome"],
-    registry=REGISTRY,
-)
-DURATION = Histogram(
-    "policy_invocation_duration_seconds",
-    "Graph invocation duration, including errors and pauses",
-    buckets=BUCKETS,
-    registry=REGISTRY,
-)
 ACTIVE = Gauge(
     "policy_active_invocations",
     "Graph invocations currently executing, excluding paused questions",
@@ -77,8 +65,6 @@ REPAIRS = Counter(
 for outcome in ("answered", "abstained", "cancelled", "error"):
     COMPLETED.labels(outcome)
     PROCESSING.labels(outcome)
-    INVOCATIONS.labels(outcome)
-INVOCATIONS.labels("paused")
 for role in ("researcher", "writer", "verifier"):
     REPAIRS.labels(role)
     MODEL_DURATION.labels(role)
