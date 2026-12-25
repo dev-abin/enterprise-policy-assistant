@@ -64,14 +64,7 @@ On the eight held-out questions, an earlier version of the workflow answered 7 c
 
 ## Monitoring
 
-Set `POLICY_METRICS_ENABLED=true` in `.env`, then run:
-
-```powershell
-docker compose up -d --wait
-.\.venv\Scripts\python.exe scripts/serve_app.py
-```
-
-This starts Prometheus and Grafana in Docker and the app with its metrics endpoint. The dashboard is at [http://127.0.0.1:3000/d/policy-qa/policy-qa](http://127.0.0.1:3000/d/policy-qa/policy-qa). See the [monitoring guide](monitoring/README.md) for metric definitions and alerts.
+The app can publish metrics for Prometheus and Grafana, which run in Docker. The [monitoring guide](MONITORING.md) explains how to start them, how they work, and what to check on each page.
 
 ## Project structure
 
