@@ -1,0 +1,286 @@
+{
+  "uid": "request-traces",
+  "title": "Request traces",
+  "tags": [
+    "policy-qa"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "refresh": "",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "title": "Policy QA dashboard",
+      "type": "link",
+      "url": "/d/policy-qa/policy-qa",
+      "icon": "dashboard"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Process",
+        "type": "custom",
+        "query": "policy_app : policy_app, policy_cases : policy_cases",
+        "options": [
+          {
+            "selected": true,
+            "text": "policy_app",
+            "value": "policy_app"
+          },
+          {
+            "selected": false,
+            "text": "policy_cases",
+            "value": "policy_cases"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "policy_app",
+          "value": "policy_app"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "skipUrlSync": false
+      },
+      {
+        "name": "show",
+        "label": "Show",
+        "type": "custom",
+        "query": "All questions : true, Failed : span.policy.outcome = \"error\", Slower than 15 s : duration > 15s",
+        "options": [
+          {
+            "selected": true,
+            "text": "All questions",
+            "value": "true"
+          },
+          {
+            "selected": false,
+            "text": "Failed",
+            "value": "span.policy.outcome = \"error\""
+          },
+          {
+            "selected": false,
+            "text": "Slower than 15 s",
+            "value": "duration > 15s"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "All questions",
+          "value": "true"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "skipUrlSync": false
+      },
+      {
+        "name": "trace",
+        "label": "Trace ID",
+        "type": "textbox",
+        "query": "{ name = \"\" }",
+        "current": {
+          "selected": true,
+          "text": "{ name = \"\" }",
+          "value": "{ name = \"\" }"
+        },
+        "options": [
+          {
+            "selected": true,
+            "text": "{ name = \"\" }",
+            "value": "{ name = \"\" }"
+          }
+        ],
+        "hide": 2,
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Questions",
+      "description": "One row for each question or clarification reply. Select a start time to show the steps below. New traces take about 30 seconds to appear.",
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "policy-tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "policy-tempo"
+          },
+          "queryType": "traceql",
+          "tableType": "spans",
+          "limit": 50,
+          "spss": 3,
+          "query": "{ resource.service.name = \"$service\" && nestedSetParent < 0 && $show } | select(span.policy.outcome, span.policy.run_id)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Run ID"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 330
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Start time"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              },
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show timeline",
+                    "url": "/d/request-traces/request-traces?var-service=${service}&var-trace=${__data.fields.traceIdHidden}&${__url_time_range}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Outcome"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Duration"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Type"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "traceService": true,
+              "nestedSetParent": true,
+              "name": true,
+              "spanID": true,
+              "Span ID": true,
+              "Trace Service": true,
+              "service.name": true
+            },
+            "indexByName": {
+              "Start time": 1,
+              "time": 1,
+              "policy.outcome": 2,
+              "Duration": 3,
+              "duration": 3,
+              "Trace Name": 4,
+              "traceName": 4,
+              "policy.run_id": 5
+            },
+            "renameByName": {
+              "Trace Name": "Type",
+              "policy.outcome": "Outcome",
+              "policy.run_id": "Run ID"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "traces",
+      "title": "Timeline",
+      "description": "Each bar is one step. Select a step to see its attributes.",
+      "gridPos": {
+        "h": 17,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "policy-tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "policy-tempo"
+          },
+          "queryType": "traceql",
+          "query": "$trace"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Select a question above to see its timeline."
+        },
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}

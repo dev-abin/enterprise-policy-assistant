@@ -4,7 +4,7 @@ from pathlib import Path
 
 from langgraph.types import Command
 
-from . import metrics
+from . import metrics, telemetry
 from .agents import Agents
 from .graph import build_graph
 from .limits import (
@@ -60,6 +60,13 @@ class Run:
         self.failed = False
         self.started = False
         self._processing_seconds = 0.0
+        self._attributes = {
+            "policy.run_id": self.id,
+            "policy.prompt_version": PROMPT_VERSION,
+            "policy.corpus_sha256": index.corpus_hash,
+            "gen_ai.request.model": llm.model,
+        }
+        self._previous_span = None
 
     def start(self, question):
         """Validate the question and start the graph with an empty evidence state."""
@@ -70,7 +77,8 @@ class Run:
         self.started = True
         metrics.QUESTIONS.inc()
         self.trace.emit("user", "researcher", "question", {"text": question})
-        return self._invoke(
+        return self._traced_invoke(
+            "question",
             {
                 "question": question,
                 "scope": "",
@@ -79,7 +87,7 @@ class Run:
                 "clarifications": 0,
                 "corrections": 0,
                 "searches": 0,
-            }
+            },
         )
 
     def resume(self, text="", cancel=False):
@@ -87,7 +95,18 @@ class Run:
         if not self.pending or self.failed:
             raise ValueError("No resumable clarification is pending")
         reply = HumanReply(action="cancel" if cancel else "correct", text=text)
-        return self._invoke(Command(resume=reply.model_dump()))
+        return self._traced_invoke("resume", Command(resume=reply.model_dump()))
+
+    def _traced_invoke(self, name, value):
+        """Record one trace per start or resume, linked to the part before it."""
+        attributes = {**self._attributes, "policy.outcome": "error"}
+        with telemetry.span(name, attributes, self._previous_span) as span:
+            self._previous_span = span.get_span_context()
+            state = self._invoke(value)
+            span.set_attribute(
+                "policy.outcome", "paused" if self.pending else state["final"]["status"]
+            )
+            return state
 
     def _invoke(self, value):
         """Execute the graph, refresh run state, and trace failures before re-raising."""

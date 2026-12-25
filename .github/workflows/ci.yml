@@ -53,7 +53,15 @@ jobs:
       - name: Validate Compose file
         run: docker compose config --quiet
       - name: Validate dashboard JSON
-        run: python3 -m json.tool monitoring/grafana/dashboards/policy-qa.json > /dev/null
+        run: |
+          for file in monitoring/grafana/dashboards/*.json; do
+            python3 -m json.tool "$file" > /dev/null || exit 1
+          done
+      - name: Check Tempo config
+        run: |
+          image=$(docker compose config --images | grep '^grafana/tempo:')
+          docker run --rm -v "$PWD/monitoring/tempo.yaml:/etc/tempo.yaml:ro" \
+            "$image" -config.file=/etc/tempo.yaml -config.verify=true
       # Reuse the image pinned in compose.yaml so the versions cannot drift apart.
       - name: Check Prometheus config and alert rules
         run: |

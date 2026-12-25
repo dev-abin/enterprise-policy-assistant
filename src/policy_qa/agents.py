@@ -1,5 +1,6 @@
 """Agent execution and validated agent-to-agent outputs."""
 
+from . import telemetry
 from .prompts import RESEARCH, VERIFY, WRITE
 from .schemas import Draft, Research, Review
 
@@ -24,9 +25,18 @@ class Agents:
 
     def research(self, state):
         """Retrieve policy evidence and decide whether user clarification is needed."""
+        with telemetry.span("researcher") as span:
+            result, evidence = self._research(state)
+            span.set_attribute("policy.action", result.action)
+            return result, evidence
+
+    def _research(self, state):
+        """Choose a query, search the policies, and assess the evidence."""
         request = self.llm.search_call(context(state), self.trace)
         self.trace.emit("researcher", "retrieval_tool", "tool_call", request)
-        evidence = self.index.search(request.query, request.k)
+        with telemetry.span("retrieval", {"policy.search.k": request.k}) as span:
+            evidence = self.index.search(request.query, request.k)
+            span.set_attribute("policy.source_ids", [e["chunk_id"] for e in evidence])
         self.trace.emit(
             "retrieval_tool", "researcher", "tool_result", {"evidence": evidence}
         )
@@ -44,19 +54,25 @@ class Agents:
 
     def write(self, state):
         """Draft an evidence-based answer or explain why the evidence is insufficient."""
-        result = self.llm.structured("writer", WRITE, context(state), Draft, self.trace)
+        with telemetry.span("writer") as span:
+            result = self.llm.structured(
+                "writer", WRITE, context(state), Draft, self.trace
+            )
+            span.set_attribute("policy.abstain", result.abstain)
         self.trace.emit("writer", "verifier", "draft", result)
         return result
 
     def verify(self, state):
         """Check the draft against policy evidence and select the next action."""
-        result = self.llm.structured(
-            "verifier",
-            VERIFY,
-            {**context(state), "draft": state["draft"]},
-            Review,
-            self.trace,
-        )
+        with telemetry.span("verifier") as span:
+            result = self.llm.structured(
+                "verifier",
+                VERIFY,
+                {**context(state), "draft": state["draft"]},
+                Review,
+                self.trace,
+            )
+            span.set_attribute("policy.verdict", result.verdict)
         recipient = {
             "retrieve": "researcher",
             "revise": "writer",

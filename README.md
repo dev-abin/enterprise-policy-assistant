@@ -6,7 +6,7 @@ A local question-answering assistant for company policies. Three agents retrieve
 - **Clarification:** an ambiguous question pauses the workflow and resumes with the user's reply.
 - **Bounded execution:** searches, corrections, clarifications, and output repairs all have fixed limits.
 - **Local inference:** runs on Ollama, with no external LLM API key.
-- **Monitoring:** Prometheus metrics, alert rules, and a provisioned Grafana dashboard.
+- **Monitoring:** Prometheus metrics, alert rules, a provisioned Grafana dashboard, and OpenTelemetry request traces in Tempo.
 
 Built with LangGraph, LangChain, Ollama, Chroma, and Streamlit. See [DESIGN.md](DESIGN.md) for the architecture and design decisions.
 
@@ -64,15 +64,15 @@ On the eight held-out questions, an earlier version of the workflow answered 7 c
 
 ## Monitoring
 
-The app can publish metrics for Prometheus and Grafana, which run in Docker. The [monitoring guide](MONITORING.md) explains how to start them, how they work, and what to check on each page.
+The app can publish metrics for Prometheus and send request traces to Tempo. Both are viewed in Grafana, and all three run in Docker. The [monitoring guide](MONITORING.md) explains how to start them, how they work, and what to check on each page.
 
 ## Project structure
 
 | Path | Contents |
 |---|---|
-| `app.py`, `src/policy_qa/` | Streamlit app, agents, workflow graph, retrieval, and metrics |
+| `app.py`, `src/policy_qa/` | Streamlit app, agents, workflow graph, retrieval, metrics, and tracing |
 | `data/` | [Synthetic policies](data/README.md) and evaluation questions |
-| `monitoring/` | Prometheus, alert, and Grafana configuration |
+| `monitoring/` | Prometheus, alert, Tempo, and Grafana configuration |
 | `scripts/` | Data generation, evaluation, and monitoring utilities |
 | `tests/` | Automated tests |
 | `results/` | Evaluation results, latency baselines, and example traces |

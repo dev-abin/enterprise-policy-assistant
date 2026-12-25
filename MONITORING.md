@@ -1,6 +1,6 @@
 # Monitoring
 
-Monitoring shows how the app is behaving while it runs: how many questions it receives, how they end, how long they take, and whether anything is failing. It does not measure whether answers are correct; the [evaluation report](results/error_analysis.md) covers that.
+Monitoring shows how the app is behaving while it runs: how many questions it receives, how they end, how long they take, and whether anything is failing. Request traces show where the time went in a single question. Monitoring does not measure whether answers are correct; the [evaluation report](results/error_analysis.md) covers that.
 
 ## How it works
 
@@ -9,19 +9,22 @@ flowchart LR
     A[App<br/>port 8000/metrics] -->|read every 5 s| P[Prometheus<br/>port 9090]
     P -->|queries| G[Grafana<br/>port 3000]
     P --> R[Alert rules]
+    A -->|sends spans| T[Tempo<br/>port 3200]
+    T -->|traces| G
 ```
 
 1. **The app** counts events in memory and publishes the current totals as a text page. It keeps no history.
 2. **Prometheus** reads that page every five seconds and stores each value with a timestamp. It also checks the alert rules.
-3. **Grafana** draws the dashboard by querying Prometheus. It does not store the metrics itself.
+3. **Tempo** stores traces, which the app sends in the background with OpenTelemetry.
+4. **Grafana** draws the dashboard from Prometheus and shows traces from Tempo. It does not store either itself.
 
-The app never sends data to Prometheus, so it keeps working when monitoring is stopped.
+The app keeps working when monitoring is stopped. Traces from that time are lost, and the app logs a warning.
 
 ### Why Docker
 
-Prometheus and Grafana are separate programs, not Python packages, so `requirements.txt` cannot install them. They can run without Docker, but Docker makes the setup simpler:
+Prometheus, Tempo, and Grafana are separate programs, not Python packages, so `requirements.txt` cannot install them. They can run without Docker, but Docker makes the setup simpler:
 
-- One command starts both, with nothing else to install or configure by hand.
+- One command starts all three, with nothing else to install or configure by hand.
 - [compose.yaml](compose.yaml) fixes their versions, so every machine runs the same setup.
 - Their configuration is loaded from `monitoring/`, and their data stays in Docker volumes, separate from the project.
 
@@ -31,20 +34,23 @@ The app and Ollama run directly on the computer, where the Python environment an
 
 | File | Purpose |
 |---|---|
-| `compose.yaml` | Starts Prometheus and Grafana in Docker |
+| `compose.yaml` | Starts Prometheus, Tempo, and Grafana in Docker |
 | `monitoring/prometheus.yml` | Which addresses to read, and how often |
 | `monitoring/alerts.yml` | Alert conditions |
 | `monitoring/tests/alerts.test.yml` | Alert tests, run in CI |
-| `monitoring/grafana/provisioning/` | Connects Grafana to Prometheus and tells it where to find the dashboard |
-| `monitoring/grafana/dashboards/policy-qa.json` | Dashboard panels and their queries |
+| `monitoring/tempo.yaml` | Where Tempo receives and stores traces, and for how long |
+| `src/policy_qa/telemetry.py` | Creates spans in the app and sends them to Tempo |
+| `monitoring/grafana/provisioning/` | Connects Grafana to Prometheus and Tempo, and tells it where to find the dashboards |
+| `monitoring/grafana/dashboards/` | Dashboard panels and their queries |
 
 ## Start
 
-Docker Desktop must be running. Enable metrics in `.env`:
+Docker Desktop must be running. Enable metrics and tracing in `.env`:
 
 ```dotenv
 POLICY_METRICS_ENABLED=true
 POLICY_METRICS_PORT=8000
+POLICY_TRACING_ENABLED=true
 ```
 
 Then start the monitoring stack and the app:
@@ -68,6 +74,7 @@ Restart the app after changing its code. Streamlit reloads edited files while th
 | [Prometheus query](http://127.0.0.1:9090/query) | The result of any query, as a table or graph | A metric has the value you expect |
 | [Prometheus alerts](http://127.0.0.1:9090/alerts) | The state of each alert | Nothing is firing unexpectedly |
 | [Grafana dashboard](http://127.0.0.1:3000/d/policy-qa/policy-qa) | All the main numbers and charts together | Start here for a general view |
+| [Request traces](http://127.0.0.1:3000/d/request-traces/request-traces) | The steps of a single question | Find out why one question was slow or failed |
 
 Use Grafana for everyday viewing. Use Prometheus to find out why a panel is empty, try a query, or check an alert.
 
@@ -129,6 +136,52 @@ Labels are limited to fixed agent and outcome names. Questions, document IDs, an
 
 Processing time covers retrieval, model calls, validation, and trace writes. It excludes UI rendering and application startup. A successful model call means the output was valid, not that the answer was correct.
 
+## Traces
+
+Metrics describe all questions together. A trace describes one question. It is made of spans, one for each step, with a start time and a duration:
+
+```text
+question                  10.89s
+  researcher               7.03s
+    model_call             1.17s   choose the search query
+    retrieval              3.14s
+    model_call             2.71s   assess the evidence
+  writer                   1.08s
+    model_call             1.08s
+  verifier                 2.77s
+    model_call             2.77s
+```
+
+In this example, retrieval was slowed by three seconds on purpose. It normally takes well under a second, so the trace shows the cause immediately.
+
+### Find a trace
+
+Open the [Request traces](http://127.0.0.1:3000/d/request-traces/request-traces) dashboard. Use **Process** to choose the app or evaluation runs, and **Show** to list only failed or slow questions. Select a question's start time to see its steps, then a step to see its attributes.
+
+A new trace usually takes about 30 seconds to appear, and sometimes up to a minute.
+
+For other searches, sign in to Grafana and open [Explore](http://127.0.0.1:3000/explore) with **Tempo** as the data source. Anonymous viewers cannot use Explore. Example TraceQL queries:
+
+| Query | Result |
+|---|---|
+| `{ name = "question" }` | All questions |
+| `{ name = "question" && duration > 15s }` | Slow questions |
+| `{ status = error }` | Traces with a failed step, including repaired model output |
+| `{ span.policy.outcome = "error" }` | Traces where a question or model call failed |
+| `{ name = "model_call" && span.policy.outcome = "invalid" }` | Questions where the model returned bad output |
+| `{ span.policy.run_id = "live-..." }` | Every trace for one run |
+
+### Read a trace
+
+- **Slow step:** follow the longest span at each level. A long `model_call` with a high `ollama.load_seconds` means that the model was being loaded, not that it was slow to answer.
+- **Failed step:** the failed span and the spans above it are marked as errors, with the error type.
+- **Output repair:** a step has several `model_call` spans with increasing `policy.attempt`. Only the invalid attempts are marked as errors.
+- **Clarification:** the question ends with the outcome `paused`, and the reply starts a new `resume` trace linked to it. Both have the same run ID, and the time spent waiting for the user is in neither.
+
+The run ID is also the name of the detailed log in `results/traces/`, so a trace leads to the full record of the same question.
+
+Spans contain step names, durations, outcomes, token counts, error types, and the IDs of retrieved policy sections. Questions, policy text, answers, and error messages are never included.
+
 ## Alerts
 
 | Alert | Condition |
@@ -162,11 +215,12 @@ The `policy_cases` target is down whenever no evaluation run is active.
 docker compose down
 ```
 
-Prometheus keeps three days of data in a Docker volume. Add `-v` to delete the stored Prometheus and Grafana data.
+Prometheus and Tempo keep three days of data in Docker volumes. Add `-v` to delete all stored monitoring data.
 
 ## Troubleshooting
 
 - **Empty dashboard:** check that the target is up in Prometheus, that the correct process is selected, and that the time range includes recent questions.
+- **No traces:** check that `POLICY_TRACING_ENABLED` is `true`, restart the app, and look for export warnings in its output.
 - **Port already in use:** stop the other process using port 8000 or 8501, or change `POLICY_METRICS_PORT` and the matching target in `monitoring/prometheus.yml`.
 - **Configuration or dashboard changes not applied:** run `docker compose restart`.
 - **Container problems:** run `docker compose ps` and `docker compose logs --tail=100`.

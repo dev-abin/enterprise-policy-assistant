@@ -10,7 +10,7 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
 class Settings(BaseModel):
-    """Validated model and metrics settings."""
+    """Validated model, metrics, and tracing settings."""
 
     model_config = ConfigDict(
         extra="ignore", str_strip_whitespace=True, allow_inf_nan=False
@@ -29,6 +29,12 @@ class Settings(BaseModel):
     metrics_enabled: bool = Field(False, validation_alias="POLICY_METRICS_ENABLED")
     metrics_port: int = Field(
         8000, ge=1, le=65535, validation_alias="POLICY_METRICS_PORT"
+    )
+    tracing_enabled: bool = Field(False, validation_alias="POLICY_TRACING_ENABLED")
+    tracing_endpoint: str = Field(
+        "http://127.0.0.1:4317",
+        min_length=1,
+        validation_alias="POLICY_TRACING_ENDPOINT",
     )
 
 

@@ -7,6 +7,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
+from . import telemetry
 from .limits import MAX_CLARIFICATIONS, MAX_CORRECTIONS, MAX_SEARCHES
 from .schemas import Final, HumanReply
 
@@ -128,6 +129,7 @@ def build_graph(agents, trace):
                 "revise",
                 "Use supporting evidence IDs in source_ids; any inline citations must also reference valid evidence.",
             )
+            telemetry.add_event("citations_rejected")
             trace.emit(
                 "orchestrator",
                 "writer",

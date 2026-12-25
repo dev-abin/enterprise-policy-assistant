@@ -7,7 +7,7 @@ from httpx import Timeout
 from langchain_ollama import ChatOllama
 from ollama import Client
 
-from . import metrics
+from . import metrics, telemetry
 from .config import load_settings
 from .limits import MAX_OUTPUT_REPAIRS
 from .prompts import SEARCH
@@ -23,6 +23,20 @@ def restrict_source_ids(output_schema, ids):
         else:
             source_ids["maxItems"] = 0
     return output_schema
+
+
+def response_attributes(response):
+    """Describe token use and where Ollama spent its time, without any text."""
+    metadata = response.response_metadata
+    values = {
+        "gen_ai.usage.input_tokens": metadata.get("prompt_eval_count"),
+        "gen_ai.usage.output_tokens": metadata.get("eval_count"),
+    }
+    for name in ("load", "prompt_eval", "eval"):
+        nanoseconds = metadata.get(f"{name}_duration")
+        if nanoseconds is not None:
+            values[f"ollama.{name}_seconds"] = round(nanoseconds / 1e9, 3)
+    return {key: value for key, value in values.items() if value is not None}
 
 
 class Ollama:
@@ -102,36 +116,46 @@ class Ollama:
             payload = {
                 "request": {"model": self.model, "messages": list(messages), **contract}
             }
-            started = time.perf_counter()
-            outcome = "error"
-            try:
-                result = client.invoke(messages)
-                response = result["raw"] if isinstance(result, dict) else result
-                payload["response"] = response.model_dump(mode="json")
-                if response.response_metadata.get("done_reason") == "length":
-                    raise RuntimeError("Model output reached its token limit")
-                if isinstance(result, dict) and result["parsing_error"]:
-                    raise result["parsing_error"]
-                validated = validate(result)
-                outcome = "success"
-                return validated
-            except (ValueError, KeyError) as error:
-                outcome = "invalid"
-                payload["error"] = str(error)
-                if attempt == MAX_OUTPUT_REPAIRS:
-                    raise ValueError(
-                        f"Invalid {role} output after repair: {error}"
-                    ) from error
-                metrics.REPAIRS.labels(role).inc()
-                messages.append(
-                    {
-                        "role": "user",
-                        "content": f"Correct your output to match the required schema or tool. Error: {error}",
-                    }
-                )
-            finally:
-                elapsed = time.perf_counter() - started
-                metrics.MODEL_CALLS.labels(role, outcome).inc()
-                metrics.MODEL_DURATION.labels(role).observe(elapsed)
-                payload["elapsed_seconds"] = round(elapsed, 3)
-                trace.emit(role, role, "model_call", payload)
+            attributes = {
+                "gen_ai.operation.name": "chat",
+                "gen_ai.request.model": self.model,
+                "policy.role": role,
+                "policy.attempt": attempt + 1,
+            }
+            with telemetry.span("model_call", attributes) as span:
+                started = time.perf_counter()
+                outcome = "error"
+                try:
+                    result = client.invoke(messages)
+                    response = result["raw"] if isinstance(result, dict) else result
+                    payload["response"] = response.model_dump(mode="json")
+                    span.set_attributes(response_attributes(response))
+                    if response.response_metadata.get("done_reason") == "length":
+                        raise RuntimeError("Model output reached its token limit")
+                    if isinstance(result, dict) and result["parsing_error"]:
+                        raise result["parsing_error"]
+                    validated = validate(result)
+                    outcome = "success"
+                    return validated
+                except (ValueError, KeyError) as error:
+                    outcome = "invalid"
+                    payload["error"] = str(error)
+                    telemetry.mark_error(span, error)
+                    if attempt == MAX_OUTPUT_REPAIRS:
+                        raise ValueError(
+                            f"Invalid {role} output after repair: {error}"
+                        ) from error
+                    metrics.REPAIRS.labels(role).inc()
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": f"Correct your output to match the required schema or tool. Error: {error}",
+                        }
+                    )
+                finally:
+                    elapsed = time.perf_counter() - started
+                    span.set_attribute("policy.outcome", outcome)
+                    metrics.MODEL_CALLS.labels(role, outcome).inc()
+                    metrics.MODEL_DURATION.labels(role).observe(elapsed)
+                    payload["elapsed_seconds"] = round(elapsed, 3)
+                    trace.emit(role, role, "model_call", payload)

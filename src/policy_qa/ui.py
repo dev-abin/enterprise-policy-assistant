@@ -7,6 +7,7 @@ from .llm import Ollama
 from .metrics import ensure_metrics_server
 from .retrieval import PolicyIndex
 from .service import Run
+from .telemetry import ensure_tracing
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +40,7 @@ def main():
     """Render the policy chat UI and handle questions and clarification replies."""
     st.set_page_config(page_title="Policy document assistant", layout="wide")
     ensure_metrics_server()
+    ensure_tracing("policy_app")
     st.title("Policy document assistant")
     st.caption(
         "Ask about company policies. The assistant will request clarification when needed."

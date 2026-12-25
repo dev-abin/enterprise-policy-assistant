@@ -76,7 +76,7 @@ Policy sections retain stable IDs such as `expenses/travel-deadline`. MiniLM ONN
 
 Streamlit calls the graph service directly. A pending clarification routes the next message to the same run; after completion, the next question creates a new run. Numbered citations show only the source file name and section title on hover. Diagnostics are kept in logs and JSONL traces rather than shown in the UI.
 
-Prometheus metrics cover question outcomes, processing time, model calls, and output repairs. See the [monitoring guide](MONITORING.md).
+Prometheus metrics cover question outcomes, processing time, model calls, and output repairs. OpenTelemetry traces record the time spent in retrieval, each agent, and each model call for a single question. See the [monitoring guide](MONITORING.md).
 
 ## Decisions, alternatives, and trade-offs
 
