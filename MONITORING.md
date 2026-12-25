@@ -178,9 +178,26 @@ For other searches, sign in to Grafana and open [Explore](http://127.0.0.1:3000/
 - **Output repair:** a step has several `model_call` spans with increasing `policy.attempt`. Only the invalid attempts are marked as errors.
 - **Clarification:** the question ends with the outcome `paused`, and the reply starts a new `resume` trace linked to it. Both have the same run ID, and the time spent waiting for the user is in neither.
 
-The run ID is also the name of the detailed log in `results/traces/`, so a trace leads to the full record of the same question.
-
 Spans contain step names, durations, outcomes, token counts, error types, and the IDs of retrieved policy sections. Questions, policy text, answers, and error messages are never included.
+
+### Audit log and request traces
+
+The app keeps two records of each question:
+
+| | Audit log | Request trace |
+|---|---|---|
+| Written by | `src/policy_qa/traces.py` | `src/policy_qa/telemetry.py`, using OpenTelemetry |
+| Answers | What was said and decided? | Where did the time go, and which step failed? |
+| Contains | Prompts, evidence, drafts, reviews, and the final answer | Durations, outcomes, and token counts, without any text |
+| Structure | A flat list of events in order | Nested steps, each with a start and end time |
+| Stored in | One JSONL file for each question in `results/traces/` | Tempo, which can be searched across all questions |
+| Kept for | Until the file is deleted | Three days |
+
+The audit log also has timestamps and the duration of each model call, so the timing of one question can be worked out by hand. A request trace shows it directly and makes it possible to search, for example for every question slower than 15 seconds.
+
+Use them together. Find a slow or failed question on the dashboard, copy its run ID, and open the file with the same name in `results/traces/` to read what happened.
+
+[DESIGN.md](DESIGN.md#request-tracing) explains why Tempo was chosen over LangSmith and Langfuse.
 
 ## Alerts
 

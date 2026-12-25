@@ -1,4 +1,7 @@
-"""Record validated workflow events in a JSONL trace."""
+"""Record what each agent said and decided in a JSONL audit log.
+
+See telemetry.py for request timing.
+"""
 
 import json
 from datetime import UTC, datetime

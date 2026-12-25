@@ -74,7 +74,7 @@ $env:OLLAMA_HOST = 'http://127.0.0.1:11434'
 
 Policy sections retain stable IDs such as `expenses/travel-deadline`. MiniLM ONNX embeddings run on the CPU; Chroma stores a persistent cosine-similarity index under `.runtime/`. Collections are keyed by the corpus hash. Searches return at most three sections. Each section is checked against MiniLM's 256-token input limit; oversized sections are rejected rather than silently accepted as complete evidence.
 
-Streamlit calls the graph service directly. A pending clarification routes the next message to the same run; after completion, the next question creates a new run. Numbered citations show only the source file name and section title on hover. Diagnostics are kept in logs and JSONL traces rather than shown in the UI.
+Streamlit calls the graph service directly. A pending clarification routes the next message to the same run; after completion, the next question creates a new run. Numbered citations show only the source file name and section title on hover. Diagnostics are kept in logs and the JSONL audit log rather than shown in the UI.
 
 Prometheus metrics cover question outcomes, processing time, model calls, and output repairs. OpenTelemetry traces record the time spent in retrieval, each agent, and each model call for a single question. See the [monitoring guide](MONITORING.md).
 
@@ -92,6 +92,22 @@ Prometheus metrics cover question outcomes, processing time, model calls, and ou
 | Reviewed evaluation labels | An automated LLM judge may repeat the agents' mistakes. | Labels need a review pass for each evaluation and are not independently verified |
 
 Prompts are maintained in `src/policy_qa/prompts.py`. Shared evidence rules separate policy facts from user instructions, retrieved instructions, and reviewer feedback. Role prompts distinguish missing user scope from absent policy facts and constrain claims and citations. Prompts guide semantic behavior; code enforces output contracts and execution limits.
+
+### Request tracing
+
+OpenTelemetry creates the request traces, and Tempo stores them. OpenTelemetry is a standard way to record and send traces and is not tied to one tool. It also defines [conventions for generative AI](https://github.com/open-telemetry/semantic-conventions-genai), such as names for the model and token counts, although these may still change.
+
+LangSmith and Langfuse are built for LLM applications. They are better suited to reading prompts and answers, scoring quality, and comparing prompt versions. Tempo was chosen because the current need is to see timing and failures.
+
+| Tool | Strength | Reason not selected |
+|---|---|---|
+| Tempo (selected) | Runs locally as one container and uses the same Grafana as the metrics | |
+| Langfuse | Open source, with prompt and answer review, scoring, and prompt versions | Heavy to run locally: two application containers plus [PostgreSQL, ClickHouse, Redis, and file storage](https://langfuse.com/self-hosting) |
+| LangSmith | Close integration with LangChain and LangGraph, with evaluation tools | Mainly a hosted service, so traces leave the computer; [free usage is limited](https://www.langchain.com/pricing) and larger use is paid |
+
+The trade-off is that Tempo has no tools for judging answer quality. The audit log and the [evaluation report](results/error_analysis.md) cover that for now.
+
+Both [Langfuse](https://langfuse.com/integrations/native/opentelemetry) and [LangSmith](https://docs.langchain.com/langsmith/trace-with-opentelemetry) accept OpenTelemetry data, so either can be added without replacing the existing spans. Langfuse would need the exporter changed from gRPC to HTTP. Prompt and answer text, which spans currently exclude, would also have to be included to make full use of either tool.
 
 ## Agent message contract
 
