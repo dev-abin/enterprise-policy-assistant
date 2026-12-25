@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from policy_qa.cache import open_cache
 from policy_qa.llm import Ollama
 from policy_qa.metrics import ensure_metrics_server
 from policy_qa.retrieval import PolicyIndex
@@ -45,7 +46,7 @@ def main():
     if args.metrics_port is not None:
         ensure_metrics_server(args.metrics_port)
     ensure_tracing("policy_cases")
-    index, llm = PolicyIndex(), Ollama(args.model)
+    index, llm = PolicyIndex(cache=open_cache()), Ollama(args.model)
     fixture = ROOT / "data" / (args.split + ".jsonl")
     records = [json.loads(line) for line in fixture.read_text().splitlines()]
     if args.only:
@@ -58,6 +59,7 @@ def main():
         result = {"id": record["id"], "question": record["question"]}
         trace = None
         try:
+            # No answer cache: every evaluation must run the agents.
             run = Run(llm, index, prefix=args.split, actor="simulated_fixture")
             trace = run.trace
             run.start(record["question"])

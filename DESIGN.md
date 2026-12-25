@@ -109,6 +109,49 @@ The trade-off is that Tempo has no tools for judging answer quality. The audit l
 
 Both [Langfuse](https://langfuse.com/integrations/native/opentelemetry) and [LangSmith](https://docs.langchain.com/langsmith/trace-with-opentelemetry) accept OpenTelemetry data, so either can be added without replacing the existing spans. Langfuse would need the exporter changed from gRPC to HTTP. Prompt and answer text, which spans currently exclude, would also have to be included to make full use of either tool.
 
+### Caching
+
+Redis can keep two kinds of results. Both are off by default and are enabled with `POLICY_CACHE_ENABLED`.
+
+| | Answer cache | Retrieval cache |
+|---|---|---|
+| Looked up with | The user's question | The search text written by the researcher |
+| Stores | The final answer and the IDs of its evidence | The IDs of the sections found |
+| A hit skips | All three agents | Only the vector search |
+| Also in the key | Policies, model, generation settings, and prompts | Policies, embedding model, and number of results |
+
+The rules are:
+
+- **Matching:** the answer cache ignores letter case and extra spaces. Any other difference in wording is a miss. Matching by similar meaning was not used, because questions such as "When is my travel claim due?" and "When is my medical claim due?" are similar but have different answers.
+- **What is stored:** only answers accepted by the verifier. Abstentions are not stored, and neither are answers that needed a clarification, because they also depend on the user's reply.
+- **Expiry:** one hour by default, set with `POLICY_CACHE_TTL_SECONDS`.
+- **Invalidation:** a changed policy, model, setting, or prompt changes the key, so earlier entries are no longer found and expire on their own. The app reads policies at startup, so an edit takes effect after a restart, with or without the cache. Changes to the workflow code are not part of the key; run `docker compose restart redis` after making them.
+- **Outage:** each Redis request is given up after 0.25 seconds, and the question is processed as usual.
+- **Audit log:** a reused answer is still recorded as its own run, with `original_run_id` pointing to the run that has the evidence, draft, and review.
+- **Evaluation:** `run_cases.py` never reuses answers, so the agents are always tested.
+
+Questions are hashed and policy text is never stored, but the answer cache does hold answer text. An incorrect answer that the verifier accepted is repeated until it expires. If access permissions are added, they must become part of both keys.
+
+Measured on the development laptop on 25 December 2026, with the model already loaded:
+
+| Question | First time | Second time |
+|---|---|---|
+| When must I submit my travel expense claim? | 6.7 s | 0.002 s |
+| Which team receives a suspected security incident report? | 6.6 s | 0.002 s |
+| What is the monthly parking reimbursement limit? (abstains) | 7.9 s | 7.9 s |
+| When should I submit my claim? (asks for clarification) | 4.2 s | 4.2 s |
+
+| Search | Median | 95th percentile |
+|---|---|---|
+| Cache off | 16.4 ms | 17.3 ms |
+| Miss: search and save the result | 18.5 ms | 20.2 ms |
+| Hit | 0.8 ms | 1.1 ms |
+| Redis stopped | about 270 ms | |
+
+The answer cache saves nearly all of the time for a repeated question. The retrieval cache saves about 16 ms, which is not noticeable next to the model calls. It would matter more with a larger policy collection or a remote embedding service. Rephrased questions are usually a miss in both.
+
+`scripts/measure_cache.py --answers` repeats these measurements and checks expiry and invalidation. Without `--answers`, it does not need Ollama.
+
 ## Agent message contract
 
 The implementation is defined in `src/policy_qa/schemas.py`. Each JSONL event has the following envelope, validated by `Event`:

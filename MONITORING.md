@@ -22,9 +22,9 @@ The app keeps working when monitoring is stopped. Traces from that time are lost
 
 ### Why Docker
 
-Prometheus, Tempo, and Grafana are separate programs, not Python packages, so `requirements.txt` cannot install them. They can run without Docker, but Docker makes the setup simpler:
+Prometheus, Tempo, Grafana, and Redis are separate programs, not Python packages, so `requirements.txt` cannot install them. They can run without Docker, but Docker makes the setup simpler:
 
-- One command starts all three, with nothing else to install or configure by hand.
+- One command starts them all, with nothing else to install or configure by hand.
 - [compose.yaml](compose.yaml) fixes their versions, so every machine runs the same setup.
 - Their configuration is loaded from `monitoring/`, and their data stays in Docker volumes, separate from the project.
 
@@ -34,11 +34,12 @@ The app and Ollama run directly on the computer, where the Python environment an
 
 | File | Purpose |
 |---|---|
-| `compose.yaml` | Starts Prometheus, Tempo, and Grafana in Docker |
+| `compose.yaml` | Starts Prometheus, Tempo, Grafana, and Redis in Docker |
 | `monitoring/prometheus.yml` | Which addresses to read, and how often |
 | `monitoring/alerts.yml` | Alert conditions |
 | `monitoring/tests/alerts.test.yml` | Alert tests, run in CI |
 | `monitoring/tempo.yaml` | Where Tempo receives and stores traces, and for how long |
+| `src/policy_qa/cache.py` | Keeps search results and answers in Redis |
 | `src/policy_qa/telemetry.py` | Creates spans in the app and sends them to Tempo |
 | `monitoring/grafana/provisioning/` | Connects Grafana to Prometheus and Tempo, and tells it where to find the dashboards |
 | `monitoring/grafana/dashboards/` | Dashboard panels and their queries |
@@ -52,6 +53,8 @@ POLICY_METRICS_ENABLED=true
 POLICY_METRICS_PORT=8000
 POLICY_TRACING_ENABLED=true
 ```
+
+To also keep search results and answers in Redis, add `POLICY_CACHE_ENABLED=true`.
 
 Then start the monitoring stack and the app:
 
@@ -93,10 +96,13 @@ Use the **Process** selector to switch between the app (`policy_app`) and evalua
 | Is it slow? | Response time | p50 is the typical question, and p95 is the slowest 5%. |
 | Which agent is slow? | Average model call time | The agent with the highest line |
 | Is the model returning bad output? | Model call results, Output repairs | `invalid` or repairs above 0 |
+| Are answers being reused? | Answer cache | `hit` rises when a question is repeated. `error` usually means Redis is unavailable. |
+| Are searches being reused? | Retrieval cache, Average retrieval time | `hit` rises when the agents run and repeat a search. The gap between `hit` and `miss` is the time saved. |
 | Are questions often unclear? | Clarification pauses | A high number compared with questions asked |
 
 - The tiles show totals since the process started and reset when it restarts.
 - The charts cover the last five minutes at each point, so they are empty when no question was asked recently.
+- Response time includes reused answers, which take a few milliseconds and lower the percentiles.
 - Percentiles are estimated from histogram buckets and need more than a few questions to be meaningful.
 - **Up** means that the metrics page responded, not that the chat page works.
 
@@ -131,8 +137,10 @@ histogram_quantile(0.95, sum by (le) (rate(policy_question_processing_seconds_bu
 | `policy_model_calls_total{role,outcome}` | Model calls by agent: success, invalid output, or error |
 | `policy_model_call_duration_seconds{role}` | Duration of each model call, including output validation |
 | `policy_output_repairs_total{role}` | Extra model calls made after invalid output |
+| `policy_answer_cache_total{outcome}` | Answer cache lookups for new questions: hit, miss, or error |
+| `policy_retrieval_duration_seconds{cache}` | Duration of each policy search, by cache outcome: hit, miss, error, or off |
 
-Labels are limited to fixed agent and outcome names. Questions, document IDs, and run IDs are never used as labels.
+Labels are limited to fixed agent, outcome, and cache names. Questions, document IDs, and run IDs are never used as labels.
 
 Processing time covers retrieval, model calls, validation, and trace writes. It excludes UI rendering and application startup. A successful model call means the output was valid, not that the answer was correct.
 
@@ -175,6 +183,8 @@ For other searches, sign in to Grafana and open [Explore](http://127.0.0.1:3000/
 
 - **Slow step:** follow the longest span at each level. A long `model_call` with a high `ollama.load_seconds` means that the model was being loaded, not that it was slow to answer.
 - **Failed step:** the failed span and the spans above it are marked as errors, with the error type.
+- **Reused answer:** the trace has a single `question` span with `policy.answer_cache` set to `hit`, because no agent ran.
+- **Cached retrieval:** the `policy.cache` attribute on the `retrieval` span is `hit`, `miss`, `error`, or `off`.
 - **Output repair:** a step has several `model_call` spans with increasing `policy.attempt`. Only the invalid attempts are marked as errors.
 - **Clarification:** the question ends with the outcome `paused`, and the reply starts a new `resume` trace linked to it. Both have the same run ID, and the time spent waiting for the user is in neither.
 
@@ -232,12 +242,14 @@ The `policy_cases` target is down whenever no evaluation run is active.
 docker compose down
 ```
 
-Prometheus and Tempo keep three days of data in Docker volumes. Add `-v` to delete all stored monitoring data.
+Prometheus and Tempo keep three days of data in Docker volumes. Redis keeps the cache in memory only, so stopping it clears the cache. Add `-v` to delete all stored monitoring data.
 
 ## Troubleshooting
 
 - **Empty dashboard:** check that the target is up in Prometheus, that the correct process is selected, and that the time range includes recent questions.
 - **No traces:** check that `POLICY_TRACING_ENABLED` is `true`, restart the app, and look for export warnings in its output.
+- **No cache hits:** check that `POLICY_CACHE_ENABLED` is `true` and restart the app. Ask exactly the same question again; a rephrased question is usually a miss. Abstentions and answers that needed a clarification are not stored.
+- **Outdated or incorrect cached answer:** run `docker compose restart redis` to clear the cache.
 - **Port already in use:** stop the other process using port 8000 or 8501, or change `POLICY_METRICS_PORT` and the matching target in `monitoring/prometheus.yml`.
 - **Configuration or dashboard changes not applied:** run `docker compose restart`.
 - **Container problems:** run `docker compose ps` and `docker compose logs --tail=100`.

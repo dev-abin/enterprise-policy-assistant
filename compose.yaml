@@ -38,6 +38,19 @@ services:
       retries: 12
       start_period: 30s
 
+  # Holds only data that can be rebuilt, so nothing is written to disk.
+  redis:
+    image: redis:8.12.2-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   grafana:
     image: grafana/grafana:13.3.1
     restart: unless-stopped

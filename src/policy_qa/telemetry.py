@@ -64,6 +64,11 @@ def mark_error(current, error):
     current.set_status(Status(StatusCode.ERROR, type(error).__name__))
 
 
+def set_attribute(name, value):
+    """Describe the current span from code that did not open it."""
+    trace.get_current_span().set_attribute(name, value)
+
+
 def add_event(name):
     """Mark a moment on the current span."""
     trace.get_current_span().add_event(name)

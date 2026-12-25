@@ -55,6 +55,19 @@ MODEL_DURATION = Histogram(
     buckets=BUCKETS,
     registry=REGISTRY,
 )
+RETRIEVAL = Histogram(
+    "policy_retrieval_duration_seconds",
+    "Policy search duration by cache outcome",
+    ["cache"],
+    buckets=(0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5),
+    registry=REGISTRY,
+)
+ANSWER_CACHE = Counter(
+    "policy_answer_cache",
+    "Answer cache lookups for new questions",
+    ["outcome"],
+    registry=REGISTRY,
+)
 REPAIRS = Counter(
     "policy_output_repairs",
     "Additional model attempts scheduled after invalid output",
@@ -70,6 +83,11 @@ for role in ("researcher", "writer", "verifier"):
     MODEL_DURATION.labels(role)
     for outcome in ("success", "invalid", "error"):
         MODEL_CALLS.labels(role, outcome)
+
+for outcome in ("hit", "miss", "error", "off"):
+    RETRIEVAL.labels(outcome)
+for outcome in ("hit", "miss", "error"):
+    ANSWER_CACHE.labels(outcome)
 
 _lock = Lock()
 _server = None

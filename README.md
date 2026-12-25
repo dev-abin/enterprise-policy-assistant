@@ -7,6 +7,7 @@ A local question-answering assistant for company policies. Three agents retrieve
 - **Bounded execution:** searches, corrections, clarifications, and output repairs all have fixed limits.
 - **Local inference:** runs on Ollama, with no external LLM API key.
 - **Monitoring:** Prometheus metrics, alert rules, a provisioned Grafana dashboard, and OpenTelemetry request traces in Tempo.
+- **Caching:** optional Redis cache that answers a repeated question without running the model, and is skipped if Redis is unavailable.
 
 Built with LangGraph, LangChain, Ollama, Chroma, and Streamlit. See [DESIGN.md](DESIGN.md) for the architecture and design decisions.
 
@@ -46,7 +47,7 @@ Process environment variables override `.env`. Restart the app after changing a 
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The tests use a mocked model, so Ollama is not required. [CI](.github/workflows/ci.yml) runs them on pull requests and pushes to `master`, together with lint and monitoring configuration checks.
+The tests use a mocked model, so Ollama is not required. The Redis expiry test is skipped unless `POLICY_TEST_REDIS_URL` is set. [CI](.github/workflows/ci.yml) runs them on pull requests and pushes to `master`, together with lint and monitoring configuration checks.
 
 ## Evaluation
 
@@ -64,16 +65,16 @@ On the eight held-out questions, an earlier version of the workflow answered 7 c
 
 ## Monitoring
 
-The app can publish metrics for Prometheus and send request traces to Tempo. Both are viewed in Grafana, and all three run in Docker. The [monitoring guide](MONITORING.md) explains how to start them, how they work, and what to check on each page.
+The app can publish metrics for Prometheus and send request traces to Tempo. Both are viewed in Grafana, and all three run in Docker, together with the optional Redis cache. The [monitoring guide](MONITORING.md) explains how to start them, how they work, and what to check on each page.
 
 ## Project structure
 
 | Path | Contents |
 |---|---|
-| `app.py`, `src/policy_qa/` | Streamlit app, agents, workflow graph, retrieval, metrics, and tracing |
+| `app.py`, `src/policy_qa/` | Streamlit app, agents, workflow graph, retrieval, caching, metrics, and tracing |
 | `data/` | [Synthetic policies](data/README.md) and evaluation questions |
 | `monitoring/` | Prometheus, alert, Tempo, and Grafana configuration |
-| `scripts/` | Data generation, evaluation, and monitoring utilities |
+| `scripts/` | Data generation, evaluation, monitoring, and cache measurement utilities |
 | `tests/` | Automated tests |
 | `results/` | Evaluation results, latency baselines, and example traces |
 

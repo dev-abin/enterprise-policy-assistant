@@ -20,7 +20,7 @@ SOURCE = {
 class FakeRun:
     calls: ClassVar[list[tuple]] = []
 
-    def __init__(self, *args):
+    def __init__(self, *args, cache=None):
         self.pending = None
         self.state = {}
         self.failed = False
@@ -46,8 +46,9 @@ def app(monkeypatch):
     FakeRun.calls = []
     monkeypatch.setattr(ui, "ensure_metrics_server", lambda: None)
     monkeypatch.setattr(ui, "ensure_tracing", lambda service: None)
+    monkeypatch.setattr(ui, "open_cache", lambda: None)
     monkeypatch.setattr(ui, "Run", FakeRun)
-    monkeypatch.setattr(ui, "PolicyIndex", lambda: object())
+    monkeypatch.setattr(ui, "PolicyIndex", lambda cache: object())
     monkeypatch.setattr(ui, "Ollama", lambda: object())
     return AppTest.from_file(
         Path(__file__).resolve().parents[1] / "app.py", default_timeout=15

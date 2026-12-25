@@ -145,6 +145,21 @@ def test_resume_is_a_linked_trace_without_the_waiting_time(exporter, workflow):
     assert resume.attributes["policy.run_id"] == question.attributes["policy.run_id"]
 
 
+def test_reused_answer_is_one_span_without_agents(exporter, workflow):
+    run, _responses = workflow
+    entry = {
+        "run_id": "earlier",
+        "final": {"status": "answered", "answer": "30 days", "source_ids": []},
+        "evidence_ids": [],
+    }
+    run._index.documents = {}
+    run._cache = SimpleNamespace(get=lambda key: ("hit", entry))
+    run.start(QUESTION)
+    (span,) = exporter.get_finished_spans()
+    assert span.attributes["policy.answer_cache"] == "hit"
+    assert span.attributes["policy.outcome"] == "answered"
+
+
 def test_output_repair_marks_only_the_invalid_attempt(exporter, workflow):
     run, responses = workflow
     invalid = {"message": {"role": "assistant", "content": "not JSON"}}

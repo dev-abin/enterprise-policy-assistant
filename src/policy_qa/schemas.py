@@ -96,6 +96,14 @@ class Final(StrictModel):
     source_ids: list[str]
 
 
+class CachedAnswer(StrictModel):
+    """Hold a verified answer that can be reused for the same question."""
+
+    run_id: str
+    final: Final
+    evidence_ids: list[str]
+
+
 class Event(StrictModel):
     """Record a trace message with its sender, recipient, timing, and payload."""
 

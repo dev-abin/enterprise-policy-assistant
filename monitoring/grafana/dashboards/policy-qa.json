@@ -2,7 +2,7 @@
   "uid": "policy-qa",
   "title": "Policy QA",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "tags": [
     "observability",
     "policy-qa"
@@ -661,6 +661,207 @@
           "refId": "A",
           "expr": "sum by (role) (rate(policy_model_call_duration_seconds_sum{job=\"$job\"}[5m])) / sum by (role) (rate(policy_model_call_duration_seconds_count{job=\"$job\"}[5m]))",
           "legendFormat": "{{role}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Answer cache",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "policy-prometheus"
+      },
+      "description": "Lookups for new questions since the process started. Hit: a verified answer was reused and no agent ran. Miss: the agents ran. Error: the stored answer could not be read, so the agents ran. All are 0 when caching is disabled.",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "error"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (policy_answer_cache_total{job=\"$job\"})",
+          "legendFormat": "{{outcome}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Retrieval cache",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "policy-prometheus"
+      },
+      "description": "Policy searches since the process started. A question answered from the answer cache does not search. Hit: the result came from Redis. Miss: the policies were searched and the result was saved. Error: Redis was unavailable, so the policies were searched. Off: caching is disabled.",
+      "gridPos": {
+        "x": 8,
+        "y": 24,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "error"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cache) (policy_retrieval_duration_seconds_count{job=\"$job\"})",
+          "legendFormat": "{{cache}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Average retrieval time",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "policy-prometheus"
+      },
+      "description": "Average length of a policy search over the last 5 minutes, by cache outcome. Compare hit with miss to see what the cache saves.",
+      "gridPos": {
+        "x": 16,
+        "y": 24,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (cache) (rate(policy_retrieval_duration_seconds_sum{job=\"$job\"}[5m])) / (sum by (cache) (rate(policy_retrieval_duration_seconds_count{job=\"$job\"}[5m])) > 0)",
+          "legendFormat": "{{cache}}",
           "datasource": {
             "type": "prometheus",
             "uid": "policy-prometheus"

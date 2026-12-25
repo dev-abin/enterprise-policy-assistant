@@ -2,15 +2,19 @@
 
 import hashlib
 import re
+import time
 from pathlib import Path
 
 import chromadb
 from chromadb.config import Settings
 from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
 
+from . import metrics, telemetry
+from .cache import retrieval_key
 from .schemas import Evidence
 
 ROOT = Path(__file__).resolve().parents[2]
+EMBEDDING_MODEL = ONNXMiniLM_L6_V2.MODEL_NAME
 
 
 def load_sections(root):
@@ -84,9 +88,10 @@ def check_section_lengths(documents, embedding):
 class PolicyIndex:
     """Index policy sections in Chroma and retrieve relevant evidence."""
 
-    def __init__(self, root=ROOT):
+    def __init__(self, root=ROOT, cache=None):
         """Load policy sections, prepare their vector index, and check token limits."""
         self.root = Path(root)
+        self.cache = cache
         self.documents, self.corpus_hash = load_sections(self.root)
         embedding = load_embedding_model(self.root)
         self.collection = open_index(
@@ -95,8 +100,23 @@ class PolicyIndex:
         check_section_lengths(self.documents, embedding)
 
     def search(self, query: str, k=3):
-        """Find the policy sections most similar to the search query."""
+        """Find the policy sections most similar to the query, using the cache first."""
+        started = time.perf_counter()
+        outcome, ids = "off", None
+        if self.cache:
+            key = retrieval_key(query, k, self.corpus_hash, EMBEDDING_MODEL)
+            outcome, ids = self.cache.get(key)
+        if ids is None:
+            ids = self._search_index(query, k)
+            if outcome == "miss":
+                self.cache.set(key, ids)
+        metrics.RETRIEVAL.labels(outcome).observe(time.perf_counter() - started)
+        telemetry.set_attribute("policy.cache", outcome)
+        return [self.documents[chunk_id].model_dump() for chunk_id in ids]
+
+    def _search_index(self, query, k):
+        """Embed the query and return the IDs of the closest sections."""
         result = self.collection.query(
             query_texts=[query], n_results=min(k, len(self.documents))
         )
-        return [self.documents[key].model_dump() for key in result["ids"][0]]
+        return result["ids"][0]

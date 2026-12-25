@@ -3,6 +3,7 @@ from html import escape
 
 import streamlit as st
 
+from .cache import open_cache
 from .llm import Ollama
 from .metrics import ensure_metrics_server
 from .retrieval import PolicyIndex
@@ -50,6 +51,7 @@ def main():
         ("run", None),
         ("index", None),
         ("llm", None),
+        ("cache", None),
     ):
         if key not in st.session_state:
             st.session_state[key] = default
@@ -101,10 +103,15 @@ def main():
                 run.resume(text)
             else:
                 if st.session_state.index is None:
-                    st.session_state.index = PolicyIndex()
+                    st.session_state.cache = open_cache()
+                    st.session_state.index = PolicyIndex(cache=st.session_state.cache)
                 if st.session_state.llm is None:
                     st.session_state.llm = Ollama()
-                run = Run(st.session_state.llm, st.session_state.index)
+                run = Run(
+                    st.session_state.llm,
+                    st.session_state.index,
+                    cache=st.session_state.cache,
+                )
                 st.session_state.run = run
                 run.start(text)
         if run.pending:

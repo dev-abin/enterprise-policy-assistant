@@ -3,9 +3,11 @@ import uuid
 from pathlib import Path
 
 from langgraph.types import Command
+from pydantic import ValidationError
 
 from . import metrics, telemetry
 from .agents import Agents
+from .cache import answer_key
 from .graph import build_graph
 from .limits import (
     GRAPH_STEP_LIMIT,
@@ -16,15 +18,18 @@ from .limits import (
 )
 from .prompts import PROMPT_VERSION
 from .retrieval import ROOT
-from .schemas import HumanReply
+from .schemas import CachedAnswer, HumanReply
 from .traces import Trace
 
 
 class Run:
     """Manage one policy question, its graph state, and its interaction trace."""
 
-    def __init__(self, llm, index, trace_dir=None, prefix="live", actor="human"):
-        """Set up the agents, graph, and trace for a new run."""
+    def __init__(
+        self, llm, index, trace_dir=None, prefix="live", actor="human", cache=None
+    ):
+        """Set up a new run. Answers are reused only if a cache is given."""
+        self._llm, self._index, self._cache = llm, index, cache
         self.id = prefix + "-" + uuid.uuid4().hex
         self.trace = Trace(
             Path(trace_dir or ROOT / "results/traces") / (self.id + ".jsonl"), self.id
@@ -40,7 +45,9 @@ class Run:
                 "reply_actor": actor,
                 "prompt_version": PROMPT_VERSION,
                 "context_tokens": llm.settings.context_tokens,
-                "model_settings": llm.settings.model_dump(exclude={"host"}),
+                "model_settings": llm.settings.model_dump(
+                    exclude={"host", "redis_url"}
+                ),
                 "limits": {
                     "searches": MAX_SEARCHES,
                     "clarifications": MAX_CLARIFICATIONS,
@@ -77,8 +84,26 @@ class Run:
         self.started = True
         metrics.QUESTIONS.inc()
         self.trace.emit("user", "researcher", "question", {"text": question})
+        return self._traced_invoke("question", lambda: self._answer(question))
+
+    def resume(self, text="", cancel=False):
+        """Continue a paused run with a clarification reply or cancellation."""
+        if not self.pending or self.failed:
+            raise ValueError("No resumable clarification is pending")
+        reply = HumanReply(action="cancel" if cancel else "correct", text=text)
+        # The answer depends on this reply as well as the question, so it is not cached.
         return self._traced_invoke(
-            "question",
+            "resume", lambda: self._run_graph(Command(resume=reply.model_dump()))
+        )
+
+    def _answer(self, question):
+        """Reuse a verified answer to the same question, or run the agents."""
+        key = None
+        if self._cache:
+            key = answer_key(question, self._index.corpus_hash, self._llm)
+            if self._reuse_answer(key, question):
+                return
+        self._run_graph(
             {
                 "question": question,
                 "scope": "",
@@ -87,40 +112,73 @@ class Run:
                 "clarifications": 0,
                 "corrections": 0,
                 "searches": 0,
-            },
+            }
         )
+        if key and not self.pending and self.state["final"]["status"] == "answered":
+            entry = CachedAnswer(
+                run_id=self.id,
+                final=self.state["final"],
+                evidence_ids=[e["chunk_id"] for e in self.state["evidence"]],
+            )
+            self._cache.set(key, entry.model_dump())
 
-    def resume(self, text="", cancel=False):
-        """Continue a paused run with a clarification reply or cancellation."""
-        if not self.pending or self.failed:
-            raise ValueError("No resumable clarification is pending")
-        reply = HumanReply(action="cancel" if cancel else "correct", text=text)
-        return self._traced_invoke("resume", Command(resume=reply.model_dump()))
+    def _reuse_answer(self, key, question):
+        """Finish the run with a stored answer; return whether one was found."""
+        outcome, value = self._cache.get(key)
+        if outcome == "hit":
+            try:
+                entry = CachedAnswer.model_validate(value)
+                evidence = [
+                    self._index.documents[chunk_id].model_dump()
+                    for chunk_id in entry.evidence_ids
+                ]
+            except (ValidationError, KeyError):
+                outcome = "error"
+        metrics.ANSWER_CACHE.labels(outcome).inc()
+        telemetry.set_attribute("policy.answer_cache", outcome)
+        if outcome != "hit":
+            return False
+        self.state = {
+            "question": question,
+            "evidence": evidence,
+            "final": entry.final.model_dump(),
+        }
+        # The original run holds the evidence, draft, and review for this answer.
+        self.trace.emit(
+            "orchestrator",
+            "orchestrator",
+            "metadata",
+            {"answer_cache": "hit", "original_run_id": entry.run_id},
+        )
+        self.trace.emit("orchestrator", "user", "final", entry.final)
+        return True
 
-    def _traced_invoke(self, name, value):
+    def _run_graph(self, value):
+        """Advance the graph until it finishes or pauses for the user."""
+        result = self.graph.invoke(value, self.config)
+        self.pending = (
+            result["__interrupt__"][0].value if result.get("__interrupt__") else None
+        )
+        self.state = self.graph.get_state(self.config).values
+
+    def _traced_invoke(self, name, work):
         """Record one trace per start or resume, linked to the part before it."""
         attributes = {**self._attributes, "policy.outcome": "error"}
         with telemetry.span(name, attributes, self._previous_span) as span:
             self._previous_span = span.get_span_context()
-            state = self._invoke(value)
+            state = self._invoke(work)
             span.set_attribute(
                 "policy.outcome", "paused" if self.pending else state["final"]["status"]
             )
             return state
 
-    def _invoke(self, value):
-        """Execute the graph, refresh run state, and trace failures before re-raising."""
+    def _invoke(self, work):
+        """Do the work, record its metrics, and trace failures before re-raising."""
         started = time.perf_counter()
         outcome = "error"
         metrics.ACTIVE.inc()
         try:
-            result = self.graph.invoke(value, self.config)
-            self.pending = (
-                result["__interrupt__"][0].value
-                if result.get("__interrupt__")
-                else None
-            )
-            self.state = self.graph.get_state(self.config).values
+            work()
             outcome = "paused" if self.pending else self.state["final"]["status"]
             return self.state
         except Exception as error:

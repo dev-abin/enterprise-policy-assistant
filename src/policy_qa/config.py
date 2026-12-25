@@ -10,7 +10,7 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
 class Settings(BaseModel):
-    """Validated model, metrics, and tracing settings."""
+    """Validated model, monitoring, and cache settings."""
 
     model_config = ConfigDict(
         extra="ignore", str_strip_whitespace=True, allow_inf_nan=False
@@ -35,6 +35,13 @@ class Settings(BaseModel):
         "http://127.0.0.1:4317",
         min_length=1,
         validation_alias="POLICY_TRACING_ENDPOINT",
+    )
+    cache_enabled: bool = Field(False, validation_alias="POLICY_CACHE_ENABLED")
+    cache_ttl_seconds: int = Field(
+        3600, gt=0, validation_alias="POLICY_CACHE_TTL_SECONDS"
+    )
+    redis_url: str = Field(
+        "redis://127.0.0.1:6379/0", min_length=1, validation_alias="POLICY_REDIS_URL"
     )
 
 
