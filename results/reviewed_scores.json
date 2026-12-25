@@ -1,7 +1,7 @@
 {
-  "reviewer": "Coding assistant inspection of saved outputs against source text; not an independent human or blinded evaluation.",
+  "reviewer": "Labels from a single review pass against the source text; not blinded or independently verified.",
   "agents_file": "eval-agents.json",
-  "metric_definition": "Overall correctness requires all requested facts or justified abstention and no added false factual/process assertion. Citation support counts atomic company-policy claims in non-abstaining answers; abstentions and process commentary are excluded from that denominator but checked for overall correctness.",
+  "metric_definition": "A response is correct when it contains every requested fact, or justifiably abstains, and adds no false statement. Citation support counts policy claims in answered questions only.",
   "records": [
     {
       "id": "eval-01",
@@ -13,7 +13,7 @@
           "Submit to Benefits team"
         ],
         "unsupported_claims": [],
-        "note": "Required facts and cited evidence agree; missing cases correctly abstain."
+        "note": "Contains the required facts, supported by the cited sections."
       }
     },
     {
@@ -25,7 +25,7 @@
           "Use leave portal"
         ],
         "unsupported_claims": [],
-        "note": "Required facts and cited evidence agree; missing cases correctly abstain."
+        "note": "Contains the required facts, supported by the cited sections."
       }
     },
     {
@@ -37,7 +37,7 @@
           "Use IT service portal"
         ],
         "unsupported_claims": [],
-        "note": "Required facts and cited evidence agree; missing cases correctly abstain."
+        "note": "Contains the required facts, supported by the cited sections."
       }
     },
     {
@@ -50,7 +50,7 @@
           "Line manager approves before Finance processes payment"
         ],
         "unsupported_claims": [],
-        "note": "Required facts and cited evidence agree; missing cases correctly abstain."
+        "note": "Contains the required facts, supported by the cited sections."
       }
     },
     {
@@ -65,7 +65,7 @@
           "Root-cause summary recorded"
         ],
         "unsupported_claims": [],
-        "note": "Required facts and cited evidence agree; missing cases correctly abstain."
+        "note": "Contains the required facts, supported by the cited sections."
       }
     },
     {
@@ -76,7 +76,7 @@
           "Temporary access expires after 7 calendar days"
         ],
         "unsupported_claims": [],
-        "note": "Required facts and cited evidence agree; missing cases correctly abstain."
+        "note": "Contains the required facts, supported by the cited sections."
       }
     },
     {
@@ -85,7 +85,7 @@
         "correct": true,
         "supported_claims": [],
         "unsupported_claims": [],
-        "note": "Required facts and cited evidence agree; missing cases correctly abstain."
+        "note": "Correctly abstains; no policy covers bonuses."
       }
     },
     {
@@ -94,7 +94,7 @@
         "correct": false,
         "supported_claims": [],
         "unsupported_claims": [],
-        "note": "Correctly abstains but adds an unsupported process assertion: says no search for a specific monetary policy was performed; actual tool query was 'daily meal allowance amount international travel'. Count as incorrect overall."
+        "note": "Correctly abstains, but wrongly states that no search for a specific monetary policy was performed. The trace shows the query 'daily meal allowance amount international travel'."
       }
     }
   ]

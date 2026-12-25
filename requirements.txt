@@ -73,6 +73,7 @@ pandas==3.0.6
 pillow==13.0.0
 pluggy==1.7.0
 propcache==0.5.4
+prometheus-client==0.26.0
 protobuf==7.36.2
 pyarrow==26.0.0
 pybase64==1.5.1

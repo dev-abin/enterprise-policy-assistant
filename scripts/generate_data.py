@@ -1,4 +1,4 @@
-"""Generate fixed synthetic policies and frozen QA fixtures; no random sampling."""
+"""Generate the synthetic policies and question sets."""
 
 import json
 from pathlib import Path

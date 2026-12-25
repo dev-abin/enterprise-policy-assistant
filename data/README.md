@@ -1,11 +1,26 @@
-# Synthetic policy data
+# Policy data
 
-Source: `scripts/generate_data.py`, written for this project. The four fictional policies represent employee procedure questions. They contain 11 short sections with stable document/section IDs.
+The corpus contains four fictional policies with 11 short sections, covering expenses, leave, system access, and security incidents. `scripts/generate_data.py` defines all of the content and writes the same files on every run.
 
-Generation is deterministic: every template is emitted once. No population sampling, randomness, or LLM synthesis is used. The script is the complete fixed value table: travel claims 30 calendar days, medical claims 60 calendar days, annual leave notice 10 working days, sick notification 10 a.m., temporary access 7 calendar days, permanent access review 90 calendar days, incident reporting 15 minutes. Roles, documents, and submission channels are also fixed in the script.
+| Rule | Value |
+|---|---|
+| Travel expense claim | 30 calendar days after returning |
+| Medical reimbursement claim | 60 calendar days after treatment |
+| Annual leave notice | 10 working days |
+| Sick leave notification | 10 a.m. |
+| Temporary system access | 7 calendar days |
+| Permanent access review | 90 calendar days |
+| Security incident report | 15 minutes after discovery |
 
-The documents are not real employer policies. They omit complex exceptions, document noise, conflicting versions, tables, and access permissions. Results cannot establish production reliability or business savings.
+Each section has a stable ID, such as `expenses/travel-deadline`, which is used for citations.
 
-Development: 4 cases. Held-out evaluation: 8 cases (3 direct, 2 multi-section, 1 ambiguous, 2 unsupported). Evaluation expectations are fixed before development runs. The ambiguous case supplies only a user circumstance when clarification is requested. The graph never receives expected facts or gold source IDs. Policies are searchable knowledge, not training examples. No weights are trained.
+## Question sets
 
-Development and evaluation exercise different question targets; some share policy facts, so this is a question-level holdout, not a disjoint-document or disjoint-fact generalization test. This limitation is reported explicitly.
+- `dev.jsonl`: 4 questions used during development.
+- `eval.jsonl`: 8 held-out questions: 3 direct, 2 multi-section, 1 ambiguous, and 2 unsupported.
+
+Each question lists its expected facts and source sections. These are used only for scoring and are never passed to the agents. For ambiguous questions, `reply` is the answer given when the assistant asks for clarification.
+
+## Limitations
+
+The two sets ask different questions but share some policy facts, so the held-out set does not measure generalization to unseen documents. The policies also omit exceptions, tables, conflicting versions, and access restrictions found in real policy documents.

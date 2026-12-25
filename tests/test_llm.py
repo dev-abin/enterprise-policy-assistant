@@ -8,7 +8,7 @@ from langchain_ollama import ChatOllama
 from ollama import Client
 
 import policy_qa.llm as llm_module
-from policy_qa import config
+from policy_qa import config, metrics
 from policy_qa.llm import Ollama
 from policy_qa.schemas import Draft, Search
 from policy_qa.traces import Trace
@@ -81,7 +81,10 @@ def test_configured_settings_reach_chat_client(mock_ollama, monkeypatch):
     llm = Ollama("test-model")
     client = llm.chat_model
     assert (client.num_ctx, client.num_predict, client.temperature, client.seed) == (
-        8192, 1000, 0.4, 7
+        8192,
+        1000,
+        0.4,
+        7,
     )
     assert client.keep_alive == "2m"
     assert client.client_kwargs["timeout"].read == 45
@@ -173,6 +176,12 @@ def test_chatollama_search_tool_call_is_executed_by_the_caller(mock_ollama):
 
 def test_chatollama_repairs_malformed_tool_arguments(mock_ollama):
     llm, requests, responses = mock_ollama
+    invalid_before = metrics.REGISTRY.get_sample_value(
+        "policy_model_calls_total", {"role": "researcher", "outcome": "invalid"}
+    )
+    repairs_before = metrics.REGISTRY.get_sample_value(
+        "policy_output_repairs_total", {"role": "researcher"}
+    )
     for arguments in ("not JSON", {"query": "travel", "k": 3}):
         responses.append(
             {
@@ -195,6 +204,18 @@ def test_chatollama_repairs_malformed_tool_arguments(mock_ollama):
     assert len(requests) == 2
     assert trace.emit.call_count == 2
     assert "error" in trace.emit.call_args_list[0].args[3]
+    assert (
+        metrics.REGISTRY.get_sample_value(
+            "policy_model_calls_total", {"role": "researcher", "outcome": "invalid"}
+        )
+        == invalid_before + 1
+    )
+    assert (
+        metrics.REGISTRY.get_sample_value(
+            "policy_output_repairs_total", {"role": "researcher"}
+        )
+        == repairs_before + 1
+    )
 
 
 def test_chatollama_token_limit_is_traced_and_raised(mock_ollama):

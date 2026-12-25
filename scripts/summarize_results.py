@@ -1,4 +1,4 @@
-"""Aggregate explicitly reviewed labels; this is not an automatic semantic judge."""
+"""Combine reviewed labels with run results into results/evaluation.json."""
 
 import json
 import statistics

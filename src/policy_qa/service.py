@@ -1,8 +1,10 @@
+import time
 import uuid
 from pathlib import Path
 
 from langgraph.types import Command
 
+from . import metrics
 from .agents import Agents
 from .graph import build_graph
 from .limits import (
@@ -57,6 +59,7 @@ class Run:
         self.pending = None
         self.failed = False
         self.started = False
+        self._processing_seconds = 0.0
 
     def start(self, question):
         """Validate the question and start the graph with an empty evidence state."""
@@ -65,6 +68,7 @@ class Run:
         if not question.strip() or len(question) > 2000:
             raise ValueError("Enter a question of 1–2000 characters")
         self.started = True
+        metrics.QUESTIONS.inc()
         self.trace.emit("user", "researcher", "question", {"text": question})
         return self._invoke(
             {
@@ -87,6 +91,9 @@ class Run:
 
     def _invoke(self, value):
         """Execute the graph, refresh run state, and trace failures before re-raising."""
+        started = time.perf_counter()
+        outcome = "error"
+        metrics.ACTIVE.inc()
         try:
             result = self.graph.invoke(value, self.config)
             self.pending = (
@@ -95,6 +102,7 @@ class Run:
                 else None
             )
             self.state = self.graph.get_state(self.config).values
+            outcome = "paused" if self.pending else self.state["final"]["status"]
             return self.state
         except Exception as error:
             self.failed = True
@@ -106,3 +114,14 @@ class Run:
                 {"stage": "graph", "code": type(error).__name__, "message": str(error)},
             )
             raise
+        finally:
+            elapsed = time.perf_counter() - started
+            self._processing_seconds += elapsed
+            metrics.ACTIVE.dec()
+            metrics.DURATION.observe(elapsed)
+            metrics.INVOCATIONS.labels(outcome).inc()
+            if outcome == "paused":
+                metrics.CLARIFICATIONS.inc()
+            else:
+                metrics.COMPLETED.labels(outcome).inc()
+                metrics.PROCESSING.labels(outcome).observe(self._processing_seconds)

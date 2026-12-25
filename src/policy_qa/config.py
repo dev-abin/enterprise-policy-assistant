@@ -10,23 +10,34 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
 class Settings(BaseModel):
-    """Validated model settings; defaults preserve the original runtime behavior."""
+    """Validated model and metrics settings."""
 
-    model_config = ConfigDict(extra="ignore", str_strip_whitespace=True, allow_inf_nan=False)
+    model_config = ConfigDict(
+        extra="ignore", str_strip_whitespace=True, allow_inf_nan=False
+    )
 
     model: str = Field("qwen3.5:4b", min_length=1, validation_alias="POLICY_MODEL")
-    host: str = Field("http://127.0.0.1:11434", min_length=1, validation_alias="OLLAMA_HOST")
+    host: str = Field(
+        "http://127.0.0.1:11434", min_length=1, validation_alias="OLLAMA_HOST"
+    )
     context_tokens: int = Field(4096, gt=0, validation_alias="POLICY_CONTEXT_TOKENS")
     output_tokens: int = Field(700, gt=0, validation_alias="POLICY_OUTPUT_TOKENS")
     temperature: float = Field(0, ge=0, validation_alias="POLICY_TEMPERATURE")
     seed: int = Field(42, validation_alias="POLICY_SEED")
     keep_alive: str = Field("10m", min_length=1, validation_alias="POLICY_KEEP_ALIVE")
     timeout_seconds: float = Field(180, gt=0, validation_alias="POLICY_TIMEOUT_SECONDS")
+    metrics_enabled: bool = Field(False, validation_alias="POLICY_METRICS_ENABLED")
+    metrics_port: int = Field(
+        8000, ge=1, le=65535, validation_alias="POLICY_METRICS_PORT"
+    )
 
 
 def load_settings(model=None, env_file=None):
     """Resolve explicit model > process environment > root .env > defaults."""
-    values = {**dotenv_values(env_file if env_file is not None else ENV_FILE), **os.environ}
+    values = {
+        **dotenv_values(env_file if env_file is not None else ENV_FILE),
+        **os.environ,
+    }
     if model is not None:
         values["POLICY_MODEL"] = model
     return Settings.model_validate(values)

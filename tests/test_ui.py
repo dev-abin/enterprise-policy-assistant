@@ -1,4 +1,4 @@
-"""UI event routing tests; no model calls and no simulated human claims."""
+"""Check UI event routing without model calls."""
 
 from pathlib import Path
 from types import SimpleNamespace
@@ -44,6 +44,7 @@ class FakeRun:
 
 def app(monkeypatch):
     FakeRun.calls = []
+    monkeypatch.setattr(ui, "ensure_metrics_server", lambda: None)
     monkeypatch.setattr(ui, "Run", FakeRun)
     monkeypatch.setattr(ui, "PolicyIndex", lambda: object())
     monkeypatch.setattr(ui, "Ollama", lambda: object())
