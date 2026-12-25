@@ -4,6 +4,7 @@ from html import escape
 import streamlit as st
 
 from .llm import Ollama
+from .metrics import ensure_metrics_server
 from .retrieval import PolicyIndex
 from .service import Run
 
@@ -37,6 +38,7 @@ def render_answer(message):
 def main():
     """Render the policy chat UI and handle questions and clarification replies."""
     st.set_page_config(page_title="Policy document assistant", layout="wide")
+    ensure_metrics_server()
     st.title("Policy document assistant")
     st.caption(
         "Ask about company policies. The assistant will request clarification when needed."

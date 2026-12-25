@@ -1,0 +1,16 @@
+groups:
+  - name: policy_qa
+    rules:
+      - alert: PolicyWorkflowError
+        expr: sum by (job) (increase(policy_questions_completed_total{outcome="error"}[5m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: 'A policy workflow failed in the last five minutes'
+      - alert: PolicyAppExporterDown
+        expr: up{job="policy_app"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'The policy app exporter is unavailable'

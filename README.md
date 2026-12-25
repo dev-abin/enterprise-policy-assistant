@@ -44,6 +44,15 @@ scores do not apply automatically.
 
 Try “When should I submit my travel expense claim?” For clarification, ask “When should I submit my claim?” and reply “Travel expenses.” After an answer, type the next question in the same chat input. Citations show the source file name and section title on hover. Cancel a pending clarification before switching questions.
 
+## Observability
+
+The [monitoring setup](monitoring/README.md) provides a local Prometheus exporter,
+a Docker Compose stack for Prometheus/Grafana, a provisioned dashboard, and
+controlled smoke traffic. Start the app with
+`.\.venv\Scripts\python.exe scripts/serve_app.py` to expose metrics before a browser
+connects. The dashboard separates app traffic from development runs. Distributed
+tracing is not implemented yet.
+
 ## Tests and evaluation
 
 ```powershell

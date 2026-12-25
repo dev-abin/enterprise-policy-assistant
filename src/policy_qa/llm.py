@@ -7,6 +7,7 @@ from httpx import Timeout
 from langchain_ollama import ChatOllama
 from ollama import Client
 
+from . import metrics
 from .config import load_settings
 from .limits import MAX_OUTPUT_REPAIRS
 from .prompts import SEARCH
@@ -99,6 +100,7 @@ class Ollama:
                 "request": {"model": self.model, "messages": list(messages), **contract}
             }
             started = time.perf_counter()
+            outcome = "error"
             try:
                 result = client.invoke(messages)
                 response = result["raw"] if isinstance(result, dict) else result
@@ -107,13 +109,17 @@ class Ollama:
                     raise RuntimeError("Model output reached its token limit")
                 if isinstance(result, dict) and result["parsing_error"]:
                     raise result["parsing_error"]
-                return validate(result)
+                validated = validate(result)
+                outcome = "success"
+                return validated
             except (ValueError, KeyError) as error:
+                outcome = "invalid"
                 payload["error"] = str(error)
                 if attempt == MAX_OUTPUT_REPAIRS:
                     raise ValueError(
                         f"Invalid {role} output after repair: {error}"
                     ) from error
+                metrics.REPAIRS.labels(role).inc()
                 messages.append(
                     {
                         "role": "user",
@@ -121,5 +127,8 @@ class Ollama:
                     }
                 )
             finally:
-                payload["elapsed_seconds"] = round(time.perf_counter() - started, 3)
+                elapsed = time.perf_counter() - started
+                metrics.MODEL_CALLS.labels(role, outcome).inc()
+                metrics.MODEL_DURATION.labels(role).observe(elapsed)
+                payload["elapsed_seconds"] = round(elapsed, 3)
                 trace.emit(role, role, "model_call", payload)

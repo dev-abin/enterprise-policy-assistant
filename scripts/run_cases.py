@@ -11,6 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from policy_qa.llm import Ollama
+from policy_qa.metrics import ensure_metrics_server
 from policy_qa.retrieval import PolicyIndex
 from policy_qa.service import Run
 
@@ -20,9 +21,28 @@ logger = logging.getLogger(__name__)
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", choices=["dev", "eval"], default="dev")
-    parser.add_argument("--model", help="Override POLICY_MODEL from environment or .env")
+    parser.add_argument(
+        "--model", help="Override POLICY_MODEL from environment or .env"
+    )
     parser.add_argument("--only")
+    parser.add_argument(
+        "--metrics-port", type=int, help="Expose metrics on localhost for this process"
+    )
+    parser.add_argument(
+        "--hold-seconds",
+        type=int,
+        default=0,
+        help="Keep the exporter alive after the cases for scraping",
+    )
     args = parser.parse_args()
+    if args.hold_seconds < 0 or (
+        args.metrics_port is not None and not 1 <= args.metrics_port <= 65535
+    ):
+        parser.error(
+            "Use a nonnegative hold duration and a metrics port between 1 and 65535"
+        )
+    if args.metrics_port is not None:
+        ensure_metrics_server(args.metrics_port)
     index, llm = PolicyIndex(), Ollama(args.model)
     fixture = ROOT / "data" / (args.split + ".jsonl")
     records = [json.loads(line) for line in fixture.read_text().splitlines()]
@@ -71,6 +91,9 @@ def main():
         )
         print(json.dumps(result), flush=True)
     print("Saved " + str(output), flush=True)
+    if args.hold_seconds:
+        print(f"Holding exporter for {args.hold_seconds} seconds", flush=True)
+        time.sleep(args.hold_seconds)
 
 
 if __name__ == "__main__":

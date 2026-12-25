@@ -1,0 +1,304 @@
+{
+  "checked_at": "2026-11-15T14:17:04.127963+05:30",
+  "job": "policy_cases",
+  "panels": 12,
+  "queries": [
+    {
+      "panel": "Questions started since exporter startup",
+      "query": "sum(policy_questions_started_total{job=\"policy_cases\"})",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1794732424.089,
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "Completed outcomes since exporter startup",
+      "query": "sum by (outcome) (policy_questions_completed_total{job=\"policy_cases\"})",
+      "result": [
+        {
+          "metric": {
+            "outcome": "answered"
+          },
+          "value": [
+            1794732424.092,
+            "3"
+          ]
+        },
+        {
+          "metric": {
+            "outcome": "abstained"
+          },
+          "value": [
+            1794732424.092,
+            "1"
+          ]
+        },
+        {
+          "metric": {
+            "outcome": "cancelled"
+          },
+          "value": [
+            1794732424.092,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "outcome": "error"
+          },
+          "value": [
+            1794732424.092,
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "Active graph invocations",
+      "query": "sum(policy_active_invocations{job=\"policy_cases\"})",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1794732424.094,
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "Exporter available (1 = up)",
+      "query": "up{job=\"policy_cases\"}",
+      "result": [
+        {
+          "metric": {
+            "__name__": "up",
+            "instance": "127.0.0.1:8001",
+            "job": "policy_cases"
+          },
+          "value": [
+            1794732424.095,
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "Question arrival rate",
+      "query": "sum(rate(policy_questions_started_total{job=\"policy_cases\"}[1m]))",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1794732424.097,
+            "0.03636363636363636"
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "Processing latency: answered / abstained",
+      "query": "histogram_quantile(0.5, sum by (le) (rate(policy_question_processing_seconds_bucket{job=\"policy_cases\",outcome=~\"answered|abstained\"}[1m])))",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1794732424.102,
+            "7.5"
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "Processing latency: answered / abstained",
+      "query": "histogram_quantile(0.95, sum by (le) (rate(policy_question_processing_seconds_bucket{job=\"policy_cases\",outcome=~\"answered|abstained\"}[1m])))",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1794732424.103,
+            "9.75"
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "Model attempts per second by role",
+      "query": "sum by (role) (rate(policy_model_calls_total{job=\"policy_cases\"}[1m]))",
+      "result": [
+        {
+          "metric": {
+            "role": "researcher"
+          },
+          "value": [
+            1794732424.105,
+            "0.03636363636363636"
+          ]
+        },
+        {
+          "metric": {
+            "role": "writer"
+          },
+          "value": [
+            1794732424.105,
+            "0.01818181818181818"
+          ]
+        },
+        {
+          "metric": {
+            "role": "verifier"
+          },
+          "value": [
+            1794732424.105,
+            "0.03636363636363636"
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "Mean model attempt duration by role",
+      "query": "sum by (role) (rate(policy_model_call_duration_seconds_sum{job=\"policy_cases\"}[1m])) / sum by (role) (rate(policy_model_call_duration_seconds_count{job=\"policy_cases\"}[1m]))",
+      "result": [
+        {
+          "metric": {
+            "role": "researcher"
+          },
+          "value": [
+            1794732424.107,
+            "1.5105626000004122"
+          ]
+        },
+        {
+          "metric": {
+            "role": "writer"
+          },
+          "value": [
+            1794732424.107,
+            "0.9241600000004837"
+          ]
+        },
+        {
+          "metric": {
+            "role": "verifier"
+          },
+          "value": [
+            1794732424.107,
+            "2.8336242999994283"
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "Failed questions since exporter startup",
+      "query": "sum(policy_questions_completed_total{job=\"policy_cases\",outcome=\"error\"})",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1794732424.109,
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "Model attempt outcomes since exporter startup",
+      "query": "sum by (outcome) (policy_model_calls_total{job=\"policy_cases\"})",
+      "result": [
+        {
+          "metric": {
+            "outcome": "success"
+          },
+          "value": [
+            1794732424.112,
+            "18"
+          ]
+        },
+        {
+          "metric": {
+            "outcome": "invalid"
+          },
+          "value": [
+            1794732424.112,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "outcome": "error"
+          },
+          "value": [
+            1794732424.112,
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "Output repairs since exporter startup",
+      "query": "sum by (role) (policy_output_repairs_total{job=\"policy_cases\"})",
+      "result": [
+        {
+          "metric": {
+            "role": "researcher"
+          },
+          "value": [
+            1794732424.113,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "role": "writer"
+          },
+          "value": [
+            1794732424.113,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "role": "verifier"
+          },
+          "value": [
+            1794732424.113,
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "Clarification pauses since exporter startup",
+      "query": "sum(policy_clarifications_total{job=\"policy_cases\"})",
+      "result": [
+        {
+          "metric": {},
+          "value": [
+            1794732424.115,
+            "1"
+          ]
+        }
+      ]
+    }
+  ],
+  "alerts": [
+    {
+      "labels": {
+        "alertname": "PolicyWorkflowError",
+        "job": "policy_cases",
+        "severity": "warning"
+      },
+      "annotations": {
+        "summary": "A policy workflow failed in the last five minutes"
+      },
+      "state": "firing",
+      "activeAt": "2026-11-15T08:46:22.099384776Z",
+      "value": "1.0407281105990782e+00"
+    }
+  ]
+}
