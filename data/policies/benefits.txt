@@ -1,0 +1,18 @@
+# Synthetic company benefits policy
+
+Groups: everyone
+
+## pension | Company pension
+The company matches pension contributions of up to 5 percent of the salary after 6 months of employment.
+
+## transport | Public transport ticket
+The company pays 50 percent of a monthly public transport ticket.
+
+## sports | Sports and fitness
+The company contributes 25 euros per month to a gym membership.
+
+## referral | Referral bonus
+Employees receive 2,000 euros for recommending a new colleague. It is paid after the new colleague has completed probation.
+
+## anniversary | Work anniversary
+Employees receive 2 additional days of leave in the year of their tenth work anniversary.

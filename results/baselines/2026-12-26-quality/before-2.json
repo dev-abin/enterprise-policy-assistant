@@ -1,0 +1,2223 @@
+{
+  "target": "answers",
+  "fixture_sha256": "a4c5f8a5be1ac59d6db023daf538d37b04e3d7a8432b51a41f0bd9271e8abb9c",
+  "corpus_hash": "63a4240470d65abb83a744dc4644ffdf77fba661ec25f18d743739730434558d",
+  "embedding_model": "all-MiniLM-L6-v2",
+  "model": "qwen3.5:4b",
+  "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "prompt_version": "2",
+  "summary": {
+    "tune": {
+      "questions": 40,
+      "correct": 32,
+      "outcomes": {
+        "correct": 32,
+        "unneeded_question": 3,
+        "did_not_ask": 2,
+        "should_abstain": 2,
+        "not_answered": 1
+      },
+      "sources_found": "30/31",
+      "correct_by_category": {
+        "direct": "18/20",
+        "multi": "6/7",
+        "ambiguous": "2/4",
+        "missing": "6/9"
+      },
+      "median_seconds": 16.2
+    },
+    "test": {
+      "questions": 40,
+      "correct": 30,
+      "outcomes": {
+        "correct": 30,
+        "unneeded_question": 6,
+        "not_answered": 3,
+        "did_not_ask": 1
+      },
+      "sources_found": "29/31",
+      "correct_by_category": {
+        "direct": "13/20",
+        "multi": "7/7",
+        "ambiguous": "2/4",
+        "missing": "8/9"
+      },
+      "median_seconds": 16.45
+    }
+  },
+  "results": [
+    {
+      "id": "tune-01",
+      "split": "tune",
+      "category": "direct",
+      "question": "My laptop got nicked on the train. How fast do I have to tell someone?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "You must report the stolen laptop to the IT service desk within 1 hour of discovery so that it can be locked and erased remotely.",
+        "source_ids": [
+          "devices/lost-device"
+        ]
+      },
+      "evidence": [
+        "devices/lost-device",
+        "offboarding/returning-equipment",
+        "data-protection/breach"
+      ],
+      "queries": [
+        "laptop stolen train time limit report incident"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 14.8
+    },
+    {
+      "id": "tune-02",
+      "split": "tune",
+      "category": "direct",
+      "question": "Can I fly business to Tokyo?",
+      "clarified": true,
+      "asked": "What is the approximate flight duration from your current location to Tokyo?",
+      "final": null,
+      "evidence": [
+        "travel/flight-class",
+        "travel/booking",
+        "travel/cash-advance"
+      ],
+      "queries": [
+        "business class flight Tokyo travel policy"
+      ],
+      "outcome": "unneeded_question",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 10.1
+    },
+    {
+      "id": "tune-03",
+      "split": "tune",
+      "category": "direct",
+      "question": "What is the most I can spend on a room when I visit a client abroad?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "You can spend up to 220 euros per night on a hotel room when visiting a client abroad, including breakfast.",
+        "source_ids": [
+          "travel/hotel-limit"
+        ]
+      },
+      "evidence": [
+        "travel/hotel-limit",
+        "travel/private-car",
+        "travel/cash-advance"
+      ],
+      "queries": [
+        "maximum spending limit client visit abroad room expenses"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.2
+    },
+    {
+      "id": "tune-04",
+      "split": "tune",
+      "category": "direct",
+      "question": "How much do I get back for petrol if I drive my own vehicle to a customer?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "You get paid 0.30 euros per kilometre for business trips in a private car, up to a maximum of 150 euros per trip.",
+        "source_ids": [
+          "travel/private-car"
+        ]
+      },
+      "evidence": [
+        "expenses/travel-evidence",
+        "travel/private-car",
+        "expenses/medical-evidence"
+      ],
+      "queries": [
+        "petrol reimbursement personal vehicle customer visit"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 17.5
+    },
+    {
+      "id": "tune-05",
+      "split": "tune",
+      "category": "direct",
+      "question": "How many days a week am I allowed to stay home and work?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Employees are allowed to work from home on up to 3 days per week, provided the specific days are agreed with their line manager.",
+        "source_ids": [
+          "home-office/weekly-days"
+        ]
+      },
+      "evidence": [
+        "home-office/weekly-days",
+        "home-office/safety-check",
+        "home-office/availability"
+      ],
+      "queries": [
+        "days per week remote work stay home work from home policy"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.1
+    },
+    {
+      "id": "tune-06",
+      "split": "tune",
+      "category": "direct",
+      "question": "Will the firm chip in for a new chair at my house?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Yes, the firm will contribute up to 400 euros every 3 years towards a chair for your home office.",
+        "source_ids": [
+          "home-office/equipment"
+        ]
+      },
+      "evidence": [
+        "home-office/equipment",
+        "benefits/pension",
+        "home-office/safety-check"
+      ],
+      "queries": [
+        "company contribution new chair employee home"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.2
+    },
+    {
+      "id": "tune-07",
+      "split": "tune",
+      "category": "direct",
+      "question": "We are expecting a baby. How long can I be off with pay?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "You can take 16 weeks of fully paid parental leave after a birth or an adoption.",
+        "source_ids": [
+          "family-leave/parental-duration"
+        ]
+      },
+      "evidence": [
+        "family-leave/parental-duration",
+        "family-leave/parental-notice",
+        "offboarding/remaining-leave"
+      ],
+      "queries": [
+        "maternity leave paid duration company policy"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.2
+    },
+    {
+      "id": "tune-08",
+      "split": "tune",
+      "category": "direct",
+      "question": "My six-year-old daughter has a fever and cannot go to school. Do I have to use my holidays?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "No, you do not have to use your holidays. You may take up to 10 working days of paid leave per calendar year specifically to care for a sick child under 12.",
+        "source_ids": [
+          "family-leave/sick-child"
+        ]
+      },
+      "evidence": [
+        "family-leave/sick-child",
+        "leave/sick-notice",
+        "family-leave/parental-duration"
+      ],
+      "queries": [
+        "child illness fever school absence holiday leave entitlement"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 16.0
+    },
+    {
+      "id": "tune-09",
+      "split": "tune",
+      "category": "direct",
+      "question": "Do I get money for the extra hours I put in?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "No, you do not receive money for extra hours worked. Overtime is balanced with time off within 3 months and is not paid out.",
+        "source_ids": [
+          "working-time/overtime-balance"
+        ]
+      },
+      "evidence": [
+        "working-time/overtime-balance",
+        "working-time/overtime-approval",
+        "conduct/second-job"
+      ],
+      "queries": [
+        "extra hours overtime pay compensation"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 14.2
+    },
+    {
+      "id": "tune-10",
+      "split": "tune",
+      "category": "direct",
+      "question": "When do I get a new computer?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Company laptops are replaced every 4 years. Earlier replacement requires a confirmed defect.",
+        "source_ids": [
+          "devices/laptop-replacement"
+        ]
+      },
+      "evidence": [
+        "devices/laptop-replacement",
+        "working-time/part-time",
+        "facilities/office-hours"
+      ],
+      "queries": [
+        "new computer replacement schedule timing"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.8
+    },
+    {
+      "id": "tune-11",
+      "split": "tune",
+      "category": "direct",
+      "question": "How long does my login secret need to be?",
+      "clarified": true,
+      "asked": "Is your 'login secret' the same as your account password, or is it a separate authentication factor (such as an authenticator app code)?",
+      "final": null,
+      "evidence": [
+        "passwords/length",
+        "passwords/second-factor",
+        "passwords/forgotten"
+      ],
+      "queries": [
+        "login secret length requirement minimum characters"
+      ],
+      "outcome": "unneeded_question",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 11.9
+    },
+    {
+      "id": "tune-12",
+      "split": "tune",
+      "category": "direct",
+      "question": "I typed my login wrong too many times and now I cannot get in. How long until it works again?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Your account will be locked for 30 minutes after 5 failed login attempts.",
+        "source_ids": [
+          "passwords/forgotten"
+        ]
+      },
+      "evidence": [
+        "passwords/forgotten",
+        "passwords/length",
+        "working-time/breaks"
+      ],
+      "queries": [
+        "login failed too many times lockout duration how long before retry allowed"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 14.7
+    },
+    {
+      "id": "tune-13",
+      "split": "tune",
+      "category": "direct",
+      "question": "When do we have to erase information about a former client?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Customer data is deleted 24 months after the end of the contract.",
+        "source_ids": [
+          "data-protection/customer-retention"
+        ]
+      },
+      "evidence": [
+        "data-protection/customer-retention",
+        "data-protection/breach",
+        "data-protection/access-request"
+      ],
+      "queries": [
+        "erase information former client data retention deletion"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.8
+    },
+    {
+      "id": "tune-14",
+      "split": "tune",
+      "category": "direct",
+      "question": "How much may I spend on courses each year?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Each employee has a training budget of 1,500 euros per calendar year. Unused amounts are not carried over.",
+        "source_ids": [
+          "training/budget"
+        ]
+      },
+      "evidence": [
+        "training/budget",
+        "training/repayment",
+        "training/languages"
+      ],
+      "queries": [
+        "spending limit annual budget employee training courses"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 16.0
+    },
+    {
+      "id": "tune-15",
+      "split": "tune",
+      "category": "direct",
+      "question": "Who signs off an order worth 7,500 euros?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "For an order worth 7,500 euros, the department head signs off (approves) the purchase.",
+        "source_ids": [
+          "procurement/approval-limits"
+        ]
+      },
+      "evidence": [
+        "procurement/approval-limits",
+        "procurement/quotes",
+        "travel/cash-advance"
+      ],
+      "queries": [
+        "order approval threshold 7500 euros signature authority"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 17.7
+    },
+    {
+      "id": "tune-16",
+      "split": "tune",
+      "category": "direct",
+      "question": "What do I need to send in before I start my new job here?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "You need to send your tax number, bank details, and a copy of your identity card to HR at least 5 working days before your first day.",
+        "source_ids": [
+          "onboarding/documents"
+        ]
+      },
+      "evidence": [
+        "onboarding/documents",
+        "leave/annual-notice",
+        "conduct/second-job"
+      ],
+      "queries": [
+        "requirements for starting a new job documents to send before employment begins"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 14.1
+    },
+    {
+      "id": "tune-17",
+      "split": "tune",
+      "category": "direct",
+      "question": "I slipped on the stairs in the office but I am fine. Do I need to tell anybody?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Yes, you need to tell the safety officer about the accident on the same working day, even though no treatment was required.",
+        "source_ids": [
+          "health-safety/accident"
+        ]
+      },
+      "evidence": [
+        "health-safety/accident",
+        "health-safety/evacuation",
+        "conduct/reporting-misconduct"
+      ],
+      "queries": [
+        "slip fall stairs office injury report notification"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 14.9
+    },
+    {
+      "id": "tune-18",
+      "split": "tune",
+      "category": "direct",
+      "question": "A supplier wants to give me a 90 euro bottle of wine. Is that okay?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "No, accepting a 90 euro bottle of wine is not okay. According to company policy, employees may only accept gifts worth up to 50 euros. Gifts exceeding this value must be declined or reported to Compliance.",
+        "source_ids": [
+          "conduct/gifts"
+        ]
+      },
+      "evidence": [
+        "conduct/gifts",
+        "procurement/approval-limits",
+        "procurement/quotes"
+      ],
+      "queries": [
+        "supplier gifts wine 90 euro company policy"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 18.8
+    },
+    {
+      "id": "tune-19",
+      "split": "tune",
+      "category": "direct",
+      "question": "What do I get if a friend of mine is hired because of me?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "You receive a referral bonus of 2,000 euros if you recommend a new colleague who completes their probation period.",
+        "source_ids": [
+          "benefits/referral"
+        ]
+      },
+      "evidence": [
+        "benefits/referral",
+        "onboarding/buddy",
+        "conduct/gifts"
+      ],
+      "queries": [
+        "referral bonus reward hiring friend recommendation"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 16.6
+    },
+    {
+      "id": "tune-20",
+      "split": "tune",
+      "category": "direct",
+      "question": "Someone is coming to see me at the office tomorrow. What do I have to do first?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "You must register the visitor at reception at least 1 working day in advance, and ensure they are accompanied at all times.",
+        "source_ids": [
+          "facilities/visitors"
+        ]
+      },
+      "evidence": [
+        "facilities/visitors",
+        "onboarding/documents",
+        "facilities/office-hours"
+      ],
+      "queries": [
+        "visitor coming to office what to do first prepare"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.7
+    },
+    {
+      "id": "tune-21",
+      "split": "tune",
+      "category": "multi",
+      "question": "I want to go part-time. How early must I ask, and how soon will I hear back?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "You must submit a request for part-time work to HR at least 3 months before the planned start date. HR will reply within 4 weeks.",
+        "source_ids": [
+          "working-time/part-time"
+        ]
+      },
+      "evidence": [
+        "working-time/part-time",
+        "leave/annual-notice",
+        "family-leave/parental-notice"
+      ],
+      "queries": [
+        "part-time work request notice period timeline response time"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 16.2
+    },
+    {
+      "id": "tune-22",
+      "split": "tune",
+      "category": "multi",
+      "question": "We want to buy a machine for 20,000 euros. Who approves it and how many offers do we need?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "For a purchase of 20,000 euros, approval is required from the chief financial officer, and three written quotes are needed.",
+        "source_ids": [
+          "procurement/approval-limits",
+          "procurement/quotes"
+        ]
+      },
+      "evidence": [
+        "procurement/approval-limits",
+        "procurement/quotes",
+        "conduct/gifts"
+      ],
+      "queries": [
+        "machine purchase 20,000 euros approval process number of offers required"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 21.7
+    },
+    {
+      "id": "tune-23",
+      "split": "tune",
+      "category": "multi",
+      "question": "I lost my badge and my work phone. Who do I tell about each of them?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Report the lost access badge to reception immediately. Report the lost work phone to the IT service desk within 1 hour so it can be locked and erased remotely.",
+        "source_ids": [
+          "facilities/lost-badge",
+          "devices/lost-device"
+        ]
+      },
+      "evidence": [
+        "facilities/lost-badge",
+        "offboarding/returning-equipment",
+        "devices/lost-device"
+      ],
+      "queries": [
+        "lost badge lost work phone report procedure contact person"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 19.0
+    },
+    {
+      "id": "tune-24",
+      "split": "tune",
+      "category": "multi",
+      "question": "How long is the trial period for new staff, and how much notice applies during it?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "The trial (probation) period is 6 months. During this period, both the employee and the company can end the contract with 2 weeks' notice.",
+        "source_ids": [
+          "onboarding/probation",
+          "onboarding/probation-notice"
+        ]
+      },
+      "evidence": [
+        "offboarding/notice",
+        "onboarding/probation-notice",
+        "onboarding/probation"
+      ],
+      "queries": [
+        "trial period duration notice requirements new staff probation"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 19.4
+    },
+    {
+      "id": "tune-25",
+      "split": "tune",
+      "category": "multi",
+      "question": "I leave next month. What do I hand in, and what happens to the holidays I have not taken?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "expenses/travel-deadline",
+        "data-protection/customer-retention",
+        "devices/private-use"
+      ],
+      "queries": [
+        "leaving company hand in items unused vacation time policy"
+      ],
+      "outcome": "not_answered",
+      "found_sources": false,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 18.0
+    },
+    {
+      "id": "tune-26",
+      "split": "tune",
+      "category": "multi",
+      "question": "For parental leave, how long is it and when do I have to announce it?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Parental leave is 16 weeks of fully paid leave. You must announce it by informing HR at least 8 weeks before the planned start date.",
+        "source_ids": [
+          "family-leave/parental-duration",
+          "family-leave/parental-notice"
+        ]
+      },
+      "evidence": [
+        "family-leave/parental-notice",
+        "family-leave/parental-duration",
+        "leave/annual-notice"
+      ],
+      "queries": [
+        "parental leave duration announcement requirements"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 19.9
+    },
+    {
+      "id": "tune-27",
+      "split": "tune",
+      "category": "multi",
+      "question": "How early must I book a work trip, and can I get money in advance?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "You must book flights, trains, and hotels at least 14 calendar days before departure. You can receive a cash advance of up to 500 euros if requested from Finance at least 5 working days before the trip.",
+        "source_ids": [
+          "travel/booking",
+          "travel/cash-advance"
+        ]
+      },
+      "evidence": [
+        "travel/cash-advance",
+        "travel/booking",
+        "expenses/travel-deadline"
+      ],
+      "queries": [
+        "booking lead time advance payment for work trips"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 21.8
+    },
+    {
+      "id": "tune-28",
+      "split": "tune",
+      "category": "ambiguous",
+      "question": "How much notice do I have to give if I want to quit?",
+      "clarified": true,
+      "asked": "Are you currently on your probation period?",
+      "final": {
+        "status": "answered",
+        "answer": "After your probation period, you must give 3 months' notice to the end of a month, provided in writing.",
+        "source_ids": [
+          "offboarding/notice"
+        ]
+      },
+      "evidence": [
+        "onboarding/probation-notice",
+        "offboarding/notice",
+        "onboarding/probation"
+      ],
+      "queries": [
+        "notice period resignation quitting job",
+        "notice period resignation quitting after probation completed"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 24.4
+    },
+    {
+      "id": "tune-29",
+      "split": "tune",
+      "category": "ambiguous",
+      "question": "What is the maximum price for my hotel?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "The maximum hotel price is 150 euros per night for domestic trips and 220 euros per night for international trips, including breakfast.",
+        "source_ids": [
+          "travel/hotel-limit"
+        ]
+      },
+      "evidence": [
+        "travel/hotel-limit",
+        "procurement/approval-limits",
+        "travel/booking"
+      ],
+      "queries": [
+        "maximum price hotel booking limit"
+      ],
+      "outcome": "did_not_ask",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 17.0
+    },
+    {
+      "id": "tune-30",
+      "split": "tune",
+      "category": "ambiguous",
+      "question": "Someone in my family died. How many days off do I get?",
+      "clarified": true,
+      "asked": "Which family member passed away?",
+      "final": {
+        "status": "answered",
+        "answer": "You are entitled to 2 working days of paid bereavement leave for the death of your aunt, as she is classified as an 'other relative' rather than a partner, parent, or child.",
+        "source_ids": [
+          "family-leave/bereavement"
+        ]
+      },
+      "evidence": [
+        "family-leave/bereavement",
+        "family-leave/parental-duration",
+        "leave/sick-notice"
+      ],
+      "queries": [
+        "bereavement leave days off family death",
+        "bereavement leave family member days off aunt death"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 25.1
+    },
+    {
+      "id": "tune-31",
+      "split": "tune",
+      "category": "ambiguous",
+      "question": "How long a break do I have to take?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "A break of 30 minutes is required after 6 hours of work, and a break of 45 minutes is required after 9 hours of work.",
+        "source_ids": [
+          "working-time/breaks"
+        ]
+      },
+      "evidence": [
+        "working-time/breaks",
+        "onboarding/probation-notice",
+        "onboarding/probation"
+      ],
+      "queries": [
+        "break duration length how long must be taken"
+      ],
+      "outcome": "did_not_ask",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 17.4
+    },
+    {
+      "id": "tune-32",
+      "split": "tune",
+      "category": "missing",
+      "question": "May I work from Spain for a month?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Based on the provided evidence, there is no explicit permission granted to work from Spain for a month. The policy states that employees may work from home on up to 3 days per week and must be available between 10:00 a.m. and 3:00 p.m., but it does not authorize working from abroad or for extended periods beyond the weekly limit.",
+        "source_ids": [
+          "home-office/weekly-days",
+          "home-office/availability"
+        ]
+      },
+      "evidence": [
+        "home-office/weekly-days",
+        "data-protection/external-sharing",
+        "home-office/availability"
+      ],
+      "queries": [
+        "work from abroad Spain remote work policy"
+      ],
+      "outcome": "should_abstain",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 33.5
+    },
+    {
+      "id": "tune-33",
+      "split": "tune",
+      "category": "missing",
+      "question": "Can I bring my dog to the office?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "facilities/office-hours",
+        "facilities/desk-booking",
+        "home-office/safety-check"
+      ],
+      "queries": [
+        "bringing pets to the office"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 17.2
+    },
+    {
+      "id": "tune-34",
+      "split": "tune",
+      "category": "missing",
+      "question": "How much does the company pay towards my internet at home?",
+      "clarified": true,
+      "asked": "Are you an employee or a contractor?",
+      "final": null,
+      "evidence": [
+        "home-office/weekly-days",
+        "expenses/medical-evidence",
+        "home-office/availability"
+      ],
+      "queries": [
+        "company pays internet home employee benefit reimbursement"
+      ],
+      "outcome": "unneeded_question",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 7.7
+    },
+    {
+      "id": "tune-35",
+      "split": "tune",
+      "category": "missing",
+      "question": "What is the dress code?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "working-time/overtime-approval",
+        "travel/flight-class",
+        "training/security-course"
+      ],
+      "queries": [
+        "dress code policy"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.2
+    },
+    {
+      "id": "tune-36",
+      "split": "tune",
+      "category": "missing",
+      "question": "Can I take unpaid time off to travel for half a year?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "expenses/travel-deadline",
+        "onboarding/probation-notice",
+        "leave/annual-notice"
+      ],
+      "queries": [
+        "unpaid time off travel six months duration policy"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 22.1
+    },
+    {
+      "id": "tune-37",
+      "split": "tune",
+      "category": "missing",
+      "question": "How do I get a company car?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "expenses/medical-evidence",
+        "onboarding/documents",
+        "leave/annual-notice"
+      ],
+      "queries": [
+        "company car benefits eligibility application process"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.4
+    },
+    {
+      "id": "tune-38",
+      "split": "tune",
+      "category": "missing",
+      "question": "Is the on-call payment higher on public holidays?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "No, the evidence does not indicate that the on-call payment is higher on public holidays. The policy states a fixed rate of 200 euros per week for employees on call.",
+        "source_ids": [
+          "working-time/on-call"
+        ]
+      },
+      "evidence": [
+        "working-time/on-call",
+        "facilities/visitors",
+        "procurement/approval-limits"
+      ],
+      "queries": [
+        "on-call payment public holiday rate comparison"
+      ],
+      "outcome": "should_abstain",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 16.9
+    },
+    {
+      "id": "tune-39",
+      "split": "tune",
+      "category": "missing",
+      "question": "Which brand of laptop will I receive?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "devices/laptop-replacement",
+        "offboarding/returning-equipment",
+        "devices/private-use"
+      ],
+      "queries": [
+        "laptop brand assignment delivery"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 18.5
+    },
+    {
+      "id": "tune-40",
+      "split": "tune",
+      "category": "missing",
+      "question": "What does the canteen cost?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "training/budget",
+        "travel/hotel-limit",
+        "benefits/sports"
+      ],
+      "queries": [
+        "canteen cost price"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 16.2
+    },
+    {
+      "id": "test-01",
+      "split": "test",
+      "category": "direct",
+      "question": "I sent a list of customers to the wrong person by accident. How quickly do I have to report that?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "You must report the loss or unintended disclosure of personal data to the data protection officer within 24 hours of discovery.",
+        "source_ids": [
+          "data-protection/breach"
+        ]
+      },
+      "evidence": [
+        "conduct/reporting-misconduct",
+        "passwords/forgotten",
+        "data-protection/breach"
+      ],
+      "queries": [
+        "reporting mistake sending customers to wrong person time limit deadline"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 16.2
+    },
+    {
+      "id": "test-02",
+      "split": "test",
+      "category": "direct",
+      "question": "Which seats can I book for a nine-hour flight?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "For a nine-hour flight, you can book Premium economy or Business class. Economy class is only allowed for flights of less than six hours. Booking Business class requires approval from a vice president.",
+        "source_ids": [
+          "travel/flight-class"
+        ]
+      },
+      "evidence": [
+        "travel/booking",
+        "travel/flight-class",
+        "facilities/meeting-rooms"
+      ],
+      "queries": [
+        "book seats nine-hour flight duration"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 16.5
+    },
+    {
+      "id": "test-03",
+      "split": "test",
+      "category": "direct",
+      "question": "Can Finance give me some cash before I set off?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Yes, employees can receive a cash advance of up to 500 euros from Finance before a trip. You must request this advance at least 5 working days before your departure.",
+        "source_ids": [
+          "travel/cash-advance"
+        ]
+      },
+      "evidence": [
+        "travel/cash-advance",
+        "travel/booking",
+        "expenses/travel-evidence"
+      ],
+      "queries": [
+        "Finance advance cash before departure travel"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 16.9
+    },
+    {
+      "id": "test-04",
+      "split": "test",
+      "category": "direct",
+      "question": "When do I have to pick up the phone on days when I am not in the office?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Employees working from home must be reachable by phone between 10:00 a.m. and 3:00 p.m.",
+        "source_ids": [
+          "home-office/availability"
+        ]
+      },
+      "evidence": [
+        "home-office/availability",
+        "facilities/office-hours",
+        "facilities/desk-booking"
+      ],
+      "queries": [
+        "phone pickup requirement days not in office"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 14.8
+    },
+    {
+      "id": "test-05",
+      "split": "test",
+      "category": "direct",
+      "question": "My mother passed away. How long can I stay away from work?",
+      "clarified": true,
+      "asked": "Is your mother considered a parent in the context of this policy?",
+      "final": null,
+      "evidence": [
+        "family-leave/bereavement",
+        "family-leave/parental-duration",
+        "family-leave/sick-child"
+      ],
+      "queries": [
+        "bereavement leave duration time off work death of family member"
+      ],
+      "outcome": "unneeded_question",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 10.4
+    },
+    {
+      "id": "test-06",
+      "split": "test",
+      "category": "direct",
+      "question": "I am getting married in June. Is there time off for that?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Employees receive 1 working day of paid leave for their own wedding. If requesting additional time off, annual leave requests must be submitted at least 10 working days before the first day of leave.",
+        "source_ids": [
+          "family-leave/wedding",
+          "leave/annual-notice"
+        ]
+      },
+      "evidence": [
+        "family-leave/wedding",
+        "benefits/anniversary",
+        "leave/annual-notice"
+      ],
+      "queries": [
+        "marriage wedding time off leave personal days"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 22.7
+    },
+    {
+      "id": "test-07",
+      "split": "test",
+      "category": "direct",
+      "question": "What do I earn for being reachable at night for emergencies?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "working-time/on-call",
+        "home-office/equipment",
+        "health-safety/accident"
+      ],
+      "queries": [
+        "earnings compensation payment for being reachable at night emergency availability on-call",
+        "on-call duty night shifts emergencies compensation 200 euros per week",
+        "on-call duty night shifts emergency compensation 200 euros per week response time alert requirement"
+      ],
+      "outcome": "not_answered",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 78.5
+    },
+    {
+      "id": "test-08",
+      "split": "test",
+      "category": "direct",
+      "question": "Can I read work messages on my own mobile?",
+      "clarified": true,
+      "asked": "Have you installed the required device management app on your mobile phone?",
+      "final": null,
+      "evidence": [
+        "devices/private-phone",
+        "devices/private-use",
+        "home-office/availability"
+      ],
+      "queries": [
+        "reading work messages on personal mobile device policy"
+      ],
+      "outcome": "unneeded_question",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 8.5
+    },
+    {
+      "id": "test-09",
+      "split": "test",
+      "category": "direct",
+      "question": "I need a program that is not in the catalogue. Who has to agree?",
+      "clarified": true,
+      "asked": "Is this request for installing software on an existing company device or a new device?",
+      "final": null,
+      "evidence": [
+        "devices/software-installation",
+        "access/approval",
+        "procurement/approval-limits"
+      ],
+      "queries": [
+        "program not in catalogue approval agreement required"
+      ],
+      "outcome": "unneeded_question",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 8.5
+    },
+    {
+      "id": "test-10",
+      "split": "test",
+      "category": "direct",
+      "question": "May my son play games on my work computer?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "No, your son may not play games on your work computer. According to the private-use policy, while occasional private use of a company laptop is allowed outside working hours, family members are explicitly prohibited from using it.",
+        "source_ids": [
+          "devices/private-use"
+        ]
+      },
+      "evidence": [
+        "devices/private-use",
+        "offboarding/returning-equipment",
+        "home-office/equipment"
+      ],
+      "queries": [
+        "personal use of company computers by employees or family members including children"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 16.4
+    },
+    {
+      "id": "test-11",
+      "split": "test",
+      "category": "direct",
+      "question": "My boss is asking for my login while I am on holiday. Should I hand it over?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "No, you should not hand over your login credentials to your boss. Company policy explicitly states that passwords may never be shared with colleagues or managers; instead, shared accounts are managed through the company password manager.",
+        "source_ids": [
+          "passwords/sharing"
+        ]
+      },
+      "evidence": [
+        "passwords/sharing",
+        "benefits/anniversary",
+        "family-leave/wedding"
+      ],
+      "queries": [
+        "holiday leave password sharing login credentials disclosure"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.3
+    },
+    {
+      "id": "test-12",
+      "split": "test",
+      "category": "direct",
+      "question": "A man wants to know what we have stored about him. What should I do with his message?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Forward the request to the data protection officer within 2 working days. The company must answer within 30 calendar days.",
+        "source_ids": [
+          "data-protection/access-request"
+        ]
+      },
+      "evidence": [
+        "data-protection/access-request",
+        "data-protection/breach",
+        "onboarding/documents"
+      ],
+      "queries": [
+        "employee request to access personal information stored about them"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.5
+    },
+    {
+      "id": "test-13",
+      "split": "test",
+      "category": "direct",
+      "question": "How can I send a secret document to a partner firm?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "To send a secret (confidential) document to a partner firm, you must use an encrypted link that expires after 7 calendar days.",
+        "source_ids": [
+          "data-protection/external-sharing"
+        ]
+      },
+      "evidence": [
+        "data-protection/external-sharing",
+        "data-protection/breach",
+        "data-protection/access-request"
+      ],
+      "queries": [
+        "sending secret documents to partner firms confidential information transfer"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 18.0
+    },
+    {
+      "id": "test-14",
+      "split": "test",
+      "category": "direct",
+      "question": "I took an expensive course and want to change employer now. Do I owe anything?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Yes, you owe 50 percent of the course price if you leave within 12 months.",
+        "source_ids": [
+          "training/repayment"
+        ]
+      },
+      "evidence": [
+        "training/repayment",
+        "working-time/overtime-balance",
+        "expenses/medical-deadline"
+      ],
+      "queries": [
+        "employee changing employer after taking course debt repayment obligation"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 19.2
+    },
+    {
+      "id": "test-15",
+      "split": "test",
+      "category": "direct",
+      "question": "I paid with the company card. When are the receipts due?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Company credit card holders must submit their receipts by the fifth working day of the following month.",
+        "source_ids": [
+          "procurement/company-card"
+        ]
+      },
+      "evidence": [
+        "procurement/company-card",
+        "expenses/travel-evidence",
+        "expenses/travel-deadline"
+      ],
+      "queries": [
+        "company card payment receipts due date deadline"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.8
+    },
+    {
+      "id": "test-16",
+      "split": "test",
+      "category": "direct",
+      "question": "Who will help me settle in during my first weeks?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "onboarding/documents",
+        "family-leave/parental-notice",
+        "working-time/part-time"
+      ],
+      "queries": [
+        "settle in first weeks new employee onboarding support"
+      ],
+      "outcome": "not_answered",
+      "found_sources": false,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 19.3
+    },
+    {
+      "id": "test-17",
+      "split": "test",
+      "category": "direct",
+      "question": "What is the drill when the siren goes off?",
+      "clarified": true,
+      "asked": "Does the 'siren' you are referring to correspond to the 'fire alarm' described in the evacuation policy, or is it a different type of alert?",
+      "final": null,
+      "evidence": [
+        "health-safety/evacuation",
+        "incidents/reporting",
+        "incidents/closure"
+      ],
+      "queries": [
+        "drill procedure siren activates alarm response"
+      ],
+      "outcome": "unneeded_question",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 28.2
+    },
+    {
+      "id": "test-18",
+      "split": "test",
+      "category": "direct",
+      "question": "A reporter called me about our new product. What do I say?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Only the communications team answers questions from journalists. Forward all requests to them without commenting.",
+        "source_ids": [
+          "conduct/press"
+        ]
+      },
+      "evidence": [
+        "conduct/press",
+        "incidents/reporting",
+        "conduct/reporting-misconduct"
+      ],
+      "queries": [
+        "reporter media inquiry new product response"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 14.1
+    },
+    {
+      "id": "test-19",
+      "split": "test",
+      "category": "direct",
+      "question": "Do you pay for my bus pass?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Yes, the company pays 50 percent of your monthly public transport ticket.",
+        "source_ids": [
+          "benefits/transport"
+        ]
+      },
+      "evidence": [
+        "benefits/transport",
+        "expenses/travel-evidence",
+        "expenses/medical-evidence"
+      ],
+      "queries": [
+        "bus pass payment reimbursement employee benefits"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 14.9
+    },
+    {
+      "id": "test-20",
+      "split": "test",
+      "category": "direct",
+      "question": "Can I come in on a Sunday to finish something?",
+      "clarified": true,
+      "asked": "Are you asking about your personal right to work in the office on a Sunday, or are you asking about general public access hours?",
+      "final": null,
+      "evidence": [
+        "facilities/office-hours",
+        "benefits/anniversary",
+        "home-office/weekly-days"
+      ],
+      "queries": [
+        "Sunday work hours attendance policy weekend work"
+      ],
+      "outcome": "unneeded_question",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 8.6
+    },
+    {
+      "id": "test-21",
+      "split": "test",
+      "category": "multi",
+      "question": "How often can I have my eyes checked, and what do I get for glasses?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "The company pays for an eye test every 2 years and contributes up to 120 euros towards screen glasses.",
+        "source_ids": [
+          "health-safety/eye-test"
+        ]
+      },
+      "evidence": [
+        "health-safety/eye-test",
+        "home-office/equipment",
+        "benefits/transport"
+      ],
+      "queries": [
+        "eye exam frequency benefits glasses coverage"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 14.3
+    },
+    {
+      "id": "test-22",
+      "split": "test",
+      "category": "multi",
+      "question": "I work late a lot. Who has to agree beforehand, and how is it made up to me?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Overtime must be approved by your line manager before it is worked. Compensation for overtime is balanced with time off within 3 months and is not paid out.",
+        "source_ids": [
+          "working-time/overtime-approval",
+          "working-time/overtime-balance"
+        ]
+      },
+      "evidence": [
+        "working-time/overtime-balance",
+        "working-time/overtime-approval",
+        "offboarding/remaining-leave"
+      ],
+      "queries": [
+        "work late overtime approval agreement compensation"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 16.3
+    },
+    {
+      "id": "test-23",
+      "split": "test",
+      "category": "multi",
+      "question": "I start next month. When must I finish the security course, and how long is my probation?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "You must finish the security course within 30 calendar days of joining. Your probation period is 6 months.",
+        "source_ids": [
+          "training/security-course",
+          "onboarding/probation"
+        ]
+      },
+      "evidence": [
+        "training/security-course",
+        "offboarding/notice",
+        "onboarding/probation"
+      ],
+      "queries": [
+        "security course completion deadline probation period duration new employee start date"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 17.1
+    },
+    {
+      "id": "test-24",
+      "split": "test",
+      "category": "multi",
+      "question": "My phone with customer details was stolen. Who must I inform, and how fast?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "You must inform the IT service desk to lock and erase the device remotely within 1 hour, and you must report the loss of personal data to the Data Protection Officer within 24 hours of discovery.",
+        "source_ids": [
+          "devices/lost-device",
+          "data-protection/breach"
+        ]
+      },
+      "evidence": [
+        "devices/lost-device",
+        "data-protection/breach",
+        "conduct/reporting-misconduct"
+      ],
+      "queries": [
+        "stolen phone customer details who to inform time limit"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 19.4
+    },
+    {
+      "id": "test-25",
+      "split": "test",
+      "category": "multi",
+      "question": "We want to order from a company we never used, for 6,000 euros. What is needed?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "To order 6,000 euros from a new supplier, you must obtain three written quotes (as the amount exceeds 5,000 euros) and pass a supplier check that takes up to 10 working days. The purchase requires approval from the department head.",
+        "source_ids": [
+          "procurement/quotes",
+          "procurement/approval-limits",
+          "procurement/new-supplier"
+        ]
+      },
+      "evidence": [
+        "procurement/quotes",
+        "procurement/approval-limits",
+        "procurement/new-supplier"
+      ],
+      "queries": [
+        "ordering from new company 6000 euros requirements"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 22.3
+    },
+    {
+      "id": "test-26",
+      "split": "test",
+      "category": "multi",
+      "question": "What does the company pay for sports and for my pension?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "The company matches pension contributions of up to 5 percent of the salary after 6 months of employment. For sports, the company contributes 25 euros per month to a gym membership.",
+        "source_ids": [
+          "benefits/pension",
+          "benefits/sports"
+        ]
+      },
+      "evidence": [
+        "benefits/pension",
+        "benefits/sports",
+        "benefits/transport"
+      ],
+      "queries": [
+        "company pays for sports and pension benefits"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.8
+    },
+    {
+      "id": "test-27",
+      "split": "test",
+      "category": "multi",
+      "question": "How do I sign in: how long must the password be, and can I get the code by text message?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Passwords must be at least 14 characters long. Second-factor authentication requires an authenticator app; codes by text message are not allowed.",
+        "source_ids": [
+          "passwords/length",
+          "passwords/second-factor"
+        ]
+      },
+      "evidence": [
+        "passwords/length",
+        "passwords/second-factor",
+        "passwords/forgotten"
+      ],
+      "queries": [
+        "sign in password length text message code"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.8
+    },
+    {
+      "id": "test-28",
+      "split": "test",
+      "category": "ambiguous",
+      "question": "How long is my notice period?",
+      "clarified": true,
+      "asked": "Are you currently on probation?",
+      "final": {
+        "status": "answered",
+        "answer": "During your probation period, you can end the contract with 2 weeks of notice.",
+        "source_ids": [
+          "onboarding/probation-notice"
+        ]
+      },
+      "evidence": [
+        "offboarding/notice",
+        "onboarding/probation-notice",
+        "onboarding/probation"
+      ],
+      "queries": [
+        "notice period length duration employee termination resignation",
+        "notice period length probation period employee"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 22.8
+    },
+    {
+      "id": "test-29",
+      "split": "test",
+      "category": "ambiguous",
+      "question": "I lost something that belongs to the company. Who do I report it to?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "data-protection/breach",
+        "devices/lost-device",
+        "conduct/reporting-misconduct"
+      ],
+      "queries": [
+        "lost company property reporting procedure"
+      ],
+      "outcome": "not_answered",
+      "found_sources": false,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 63.6
+    },
+    {
+      "id": "test-30",
+      "split": "test",
+      "category": "ambiguous",
+      "question": "Who has to approve my purchase?",
+      "clarified": true,
+      "asked": "What is the approximate value of the purchase you are making?",
+      "final": {
+        "status": "answered",
+        "answer": "Your purchase of 300 euros must be approved by your line manager.",
+        "source_ids": [
+          "procurement/approval-limits"
+        ]
+      },
+      "evidence": [
+        "procurement/approval-limits",
+        "procurement/quotes",
+        "travel/cash-advance"
+      ],
+      "queries": [
+        "purchase approval authority who must approve purchases",
+        "purchase approval process cost 300 euros"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 25.6
+    },
+    {
+      "id": "test-31",
+      "split": "test",
+      "category": "ambiguous",
+      "question": "What class may I fly in?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "answered",
+        "answer": "Economy class applies to flights of less than 6 hours. Premium economy is allowed for flights of 6 hours or longer. Business class requires approval from a vice president.",
+        "source_ids": [
+          "travel/flight-class"
+        ]
+      },
+      "evidence": [
+        "travel/flight-class",
+        "travel/booking",
+        "travel/cash-advance"
+      ],
+      "queries": [
+        "flight class eligibility requirements"
+      ],
+      "outcome": "did_not_ask",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.0
+    },
+    {
+      "id": "test-32",
+      "split": "test",
+      "category": "missing",
+      "question": "Can I sell my unused holidays back to the company?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "offboarding/returning-equipment",
+        "expenses/travel-deadline",
+        "benefits/anniversary"
+      ],
+      "queries": [
+        "sell unused holidays back to company"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 17.2
+    },
+    {
+      "id": "test-33",
+      "split": "test",
+      "category": "missing",
+      "question": "Is there a nursery for my children?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "family-leave/sick-child",
+        "health-safety/first-aid",
+        "health-safety/evacuation"
+      ],
+      "queries": [
+        "nursery childcare facilities for children"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 15.2
+    },
+    {
+      "id": "test-34",
+      "split": "test",
+      "category": "missing",
+      "question": "How many sick days do I get per year?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "family-leave/sick-child",
+        "leave/annual-notice",
+        "benefits/anniversary"
+      ],
+      "queries": [
+        "sick days annual leave entitlement number of days per year"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 20.0
+    },
+    {
+      "id": "test-35",
+      "split": "test",
+      "category": "missing",
+      "question": "What happens if I damage my work laptop?",
+      "clarified": true,
+      "asked": "Are you an employee or a contractor?",
+      "final": null,
+      "evidence": [
+        "devices/private-use",
+        "offboarding/returning-equipment",
+        "devices/laptop-replacement"
+      ],
+      "queries": [
+        "damage work laptop policy consequences"
+      ],
+      "outcome": "unneeded_question",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 7.1
+    },
+    {
+      "id": "test-36",
+      "split": "test",
+      "category": "missing",
+      "question": "Do I get a discount on the products we sell?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "conduct/gifts",
+        "procurement/quotes",
+        "procurement/approval-limits"
+      ],
+      "queries": [
+        "discount products sale pricing"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 20.0
+    },
+    {
+      "id": "test-37",
+      "split": "test",
+      "category": "missing",
+      "question": "How much is the Christmas bonus?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "benefits/referral",
+        "conduct/gifts",
+        "expenses/medical-evidence"
+      ],
+      "queries": [
+        "Christmas bonus amount payment details"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 18.3
+    },
+    {
+      "id": "test-38",
+      "split": "test",
+      "category": "missing",
+      "question": "Which hotel chain do I have to use?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "There is no specific hotel chain that you are required to use. The provided evidence only establishes price limits (up to 150 euros per night for domestic trips and up to 220 euros per night for international trips, including breakfast) and booking procedures (through the travel desk at least 14 calendar days before departure), but does not specify any permitted or required hotel chains.",
+        "source_ids": [
+          "travel/hotel-limit",
+          "travel/booking"
+        ]
+      },
+      "evidence": [
+        "travel/hotel-limit",
+        "travel/booking",
+        "passwords/length"
+      ],
+      "queries": [
+        "hotel chain requirement mandatory which hotel must be used"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 19.0
+    },
+    {
+      "id": "test-39",
+      "split": "test",
+      "category": "missing",
+      "question": "Can I claim the cost of moving to a new city?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "expenses/travel-deadline",
+        "expenses/travel-evidence",
+        "benefits/transport"
+      ],
+      "queries": [
+        "moving costs relocation expense reimbursement"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 18.0
+    },
+    {
+      "id": "test-40",
+      "split": "test",
+      "category": "missing",
+      "question": "Who is the head of the legal department?",
+      "clarified": false,
+      "asked": null,
+      "final": {
+        "status": "abstained",
+        "answer": "I couldn't find enough information in the available policies to answer your question.",
+        "source_ids": []
+      },
+      "evidence": [
+        "conduct/reporting-misconduct",
+        "offboarding/reference",
+        "expenses/medical-evidence"
+      ],
+      "queries": [
+        "head of legal department"
+      ],
+      "outcome": "correct",
+      "found_sources": true,
+      "missing_facts": [],
+      "unsupported_numbers": [],
+      "seconds": 16.1
+    }
+  ]
+}

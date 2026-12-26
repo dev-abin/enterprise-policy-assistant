@@ -65,8 +65,9 @@ class Review(StrictModel):
     scope_check: str = Field(
         description="State whether the draft answers a confirmed user scope or lists alternatives because the user's scope is missing."
     )
-    verdict: Literal["accept", "retrieve", "revise", "clarify", "abstain"]
+    # The model fills in the fields in this order, so it compares before it decides.
     feedback: str
+    verdict: Literal["accept", "retrieve", "revise", "clarify", "abstain"]
     source_ids: list[str]
     clarification: Clarification = Field(
         default_factory=lambda: Clarification(

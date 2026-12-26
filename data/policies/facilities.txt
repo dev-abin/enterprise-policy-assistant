@@ -1,0 +1,18 @@
+# Synthetic company facilities policy
+
+Groups: everyone
+
+## office-hours | Office opening hours
+The office is open from 7:00 a.m. to 8:00 p.m. on working days. Work at weekends requires approval from facility management.
+
+## visitors | Visitors
+Register visitors at reception at least 1 working day in advance. Visitors must be accompanied at all times.
+
+## lost-badge | Lost access badge
+Report a lost access badge to reception immediately. A replacement costs 15 euros.
+
+## meeting-rooms | Meeting rooms
+A booked meeting room is released if nobody arrives within 15 minutes of the start time.
+
+## desk-booking | Booking a desk
+Desks can be booked in the office app up to 14 calendar days in advance.

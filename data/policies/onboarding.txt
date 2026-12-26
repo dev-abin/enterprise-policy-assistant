@@ -1,0 +1,15 @@
+# Synthetic company onboarding policy
+
+Groups: everyone
+
+## probation | Probation period
+The probation period is 6 months. The line manager holds a review meeting after 3 months.
+
+## probation-notice | Notice during probation
+During probation, the employee and the company can end the contract with 2 weeks of notice.
+
+## documents | Documents for new employees
+Send your tax number, bank details, and a copy of your identity card to HR at least 5 working days before your first day.
+
+## buddy | Buddy for new employees
+Every new employee has a buddy from another team for the first 8 weeks.

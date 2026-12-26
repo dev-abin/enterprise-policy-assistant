@@ -6,7 +6,7 @@ This document covers the architecture, design decisions, message contract, and f
 
 Employees need procedural answers from policies spread across expenses, leave, system access, and incident reporting. Incorrect deadlines, approvals, or eligibility rules can lead to the wrong action. The assistant retrieves policy evidence, asks about missing user circumstances when necessary, and returns an answer with citations or explains that it cannot answer.
 
-The corpus contains six fictional English text policies and 15 sections. Two of the policies are restricted to a group. Four development questions and eight held-out questions cover direct answers, multi-section answers, clarification, and unsupported requests. See the [data documentation](data/README.md) for details. The application runs locally. Uploads must be text files; PDF, Word, and scanned documents are not supported.
+The corpus contains 21 fictional English text policies and 82 sections. Two of the policies are restricted to a group. A benchmark of 80 questions and three smaller sets cover direct answers, multi-section answers, clarification, and unsupported requests. See the [data documentation](data/README.md) for details. The application runs locally. Uploads must be text files; PDF, Word, and scanned documents are not supported.
 
 ## Architecture and execution
 
@@ -92,6 +92,8 @@ Prometheus metrics cover question outcomes, processing time, model calls, and ou
 | Reviewed evaluation labels | An automated LLM judge may repeat the agents' mistakes. | Labels need a review pass for each evaluation and are not independently verified |
 
 Prompts are maintained in `src/policy_qa/prompts.py`. Shared evidence rules separate policy facts from user instructions, retrieved instructions, and reviewer feedback. Role prompts distinguish missing user scope from absent policy facts and constrain claims and citations. Prompts guide semantic behavior; code enforces output contracts and execution limits.
+
+The order of the output fields matters as well, because a model writes them one after the other. The verifier therefore gives its reasons before its verdict.
 
 ### Request tracing
 
@@ -290,7 +292,7 @@ Participants are `user`, `human`, `researcher`, `writer`, `verifier`, `retrieval
 | `tool_result` | `{evidence: list[Evidence]}` |
 | `evidence` | `{assessment: Research, evidence: list[Evidence]}` |
 | `draft` | `Draft(answer: str, source_ids: list[str], abstain: bool)` |
-| `review` | `Review(scope_check: str, verdict: accept/retrieve/revise/clarify/abstain, feedback: str, source_ids: list[str], clarification: Clarification)`; the deterministic citation guard emits verdict, feedback, and IDs |
+| `review` | `Review(scope_check: str, feedback: str, verdict: accept/retrieve/revise/clarify/abstain, source_ids: list[str], clarification: Clarification)`; the deterministic citation guard emits verdict, feedback, and IDs |
 | `clarification_request` | `Clarification(interpretation: str, question: str, options: list[str])` |
 | `clarification_response` | `HumanReply(action: correct/cancel, text: str)`; non-cancel replies must be nonempty |
 | `final` | `Final(status: answered/abstained/cancelled, answer: str, source_ids: list[str])` |
@@ -327,8 +329,8 @@ Example verifier-to-writer payload:
 ```json
 {
   "scope_check": "Travel expense claim is confirmed.",
-  "verdict": "revise",
   "feedback": "The draft says working days; the source specifies calendar days.",
+  "verdict": "revise",
   "source_ids": ["expenses/travel-deadline"],
   "clarification": {"interpretation": "", "question": "Not required", "options": []}
 }
@@ -338,9 +340,21 @@ Recorded examples are available in `results/traces/`. Evidence, draft, and revie
 
 ## Evaluation
 
-The evaluation runs the workflow on eight held-out questions. A predefined reply answers the clarification request for the ambiguous question, and is marked `simulated_fixture` in the trace. Expected facts and source IDs are used for scoring and are never sent to the agents.
+The benchmark scores three parts separately, because each problem needs a different solution:
 
-Scoring checks that each answer is complete, that its claims are supported by the cited sections, and that the assistant abstains only when the policies have no answer. An earlier version of the workflow scored 7/8, with correct abstention on both unsupported questions. The [evaluation report](results/error_analysis.md) covers the method, the failed case, and its fix.
+| Part | Question | Measured with |
+|---|---|---|
+| Search | Were the needed sections among the first results? | Expected sections of 62 questions, without the model |
+| Verifier | Does it accept good drafts and reject bad ones? | 40 prepared drafts, of which 22 have a mistake |
+| Complete answer | Is it correct, complete, and cited, or declined if no policy covers it? | 80 questions, scored by rules and then read |
+
+Rules score the answers instead of another model: they are repeatable, cost nothing, and cannot share the mistakes of the agents. They look for the expected facts and for numbers that no cited section contains. They do not notice every false statement, so the answers must be read as well.
+
+The questions are divided into a half for tuning and a held-out half for confirming an improvement. Results vary between runs even at temperature 0, probably because parallel requests are computed together, so every version is run twice. The [quality report](results/baselines/2026-12-26-quality/README.md) has the results.
+
+Predefined replies answer the clarification requests, and are marked `simulated_fixture` in the trace. Expected facts and source IDs are used for scoring and are never sent to the agents.
+
+An [earlier report](results/error_analysis.md) covers the first version on eight held-out questions.
 
 Automated tests use fake agents, a mocked model transport, and Streamlit's test runner. They verify workflow behavior, not answer quality.
 
@@ -363,5 +377,6 @@ Shared use would require restricted access to full traces, encrypted connections
 ## Future work
 
 - Evaluate on real documents with independently reviewed labels.
-- Compare hybrid retrieval or reranking if missed evidence becomes a common failure.
+- Reduce unnecessary clarification questions, currently the most common failure.
+- Compare hybrid retrieval or reranking if missed evidence becomes a common failure. It caused 3 of 17 failures in the first benchmark run.
 - Compare the three-agent workflow with a single-pass approach on quality and latency.

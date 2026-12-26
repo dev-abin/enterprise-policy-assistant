@@ -1,0 +1,15 @@
+# Synthetic company home-office policy
+
+Groups: everyone
+
+## weekly-days | Working from home
+Employees may work from home on up to 3 days per week. The days are agreed with the line manager.
+
+## availability | Availability when working from home
+Employees working from home must be reachable by phone and chat between 10:00 a.m. and 3:00 p.m.
+
+## equipment | Home office equipment
+The company contributes up to 400 euros every 3 years towards a desk, chair, or monitor for the home office.
+
+## safety-check | Home workspace check
+Complete the online workspace safety check within 14 calendar days of starting to work from home.

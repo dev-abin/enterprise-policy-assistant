@@ -1,0 +1,1714 @@
+{
+  "target": "search",
+  "fixture_sha256": "a4c5f8a5be1ac59d6db023daf538d37b04e3d7a8432b51a41f0bd9271e8abb9c",
+  "corpus_hash": "63a4240470d65abb83a744dc4644ffdf77fba661ec25f18d743739730434558d",
+  "embedding_model": "all-MiniLM-L6-v2",
+  "summary": {
+    "tune": {
+      "questions": 31,
+      "recall@1": 0.613,
+      "recall@3": 0.952,
+      "recall@5": 0.984,
+      "recall@10": 0.984,
+      "reciprocal_rank": 0.82,
+      "median_ms": 16.2
+    },
+    "test": {
+      "questions": 31,
+      "recall@1": 0.661,
+      "recall@3": 0.919,
+      "recall@5": 0.935,
+      "recall@10": 0.968,
+      "reciprocal_rank": 0.834,
+      "median_ms": 19.6
+    }
+  },
+  "results": [
+    {
+      "id": "tune-01",
+      "split": "tune",
+      "category": "direct",
+      "question": "My laptop got nicked on the train. How fast do I have to tell someone?",
+      "sources": [
+        "devices/lost-device"
+      ],
+      "ranked": [
+        "devices/lost-device",
+        "offboarding/returning-equipment",
+        "conduct/reporting-misconduct",
+        "data-protection/access-request",
+        "incidents/reporting",
+        "devices/private-use",
+        "devices/laptop-replacement",
+        "home-office/safety-check",
+        "passwords/forgotten",
+        "data-protection/breach"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 19.4
+    },
+    {
+      "id": "tune-02",
+      "split": "tune",
+      "category": "direct",
+      "question": "Can I fly business to Tokyo?",
+      "sources": [
+        "travel/flight-class"
+      ],
+      "ranked": [
+        "travel/booking",
+        "facilities/visitors",
+        "travel/flight-class",
+        "facilities/desk-booking",
+        "travel/private-car",
+        "travel/cash-advance",
+        "home-office/availability",
+        "benefits/transport",
+        "devices/private-use",
+        "facilities/office-hours"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "milliseconds": 12.5
+    },
+    {
+      "id": "tune-03",
+      "split": "tune",
+      "category": "direct",
+      "question": "What is the most I can spend on a room when I visit a client abroad?",
+      "sources": [
+        "travel/hotel-limit"
+      ],
+      "ranked": [
+        "travel/hotel-limit",
+        "home-office/equipment",
+        "travel/private-car",
+        "conduct/gifts",
+        "travel/cash-advance",
+        "benefits/sports",
+        "procurement/quotes",
+        "training/budget",
+        "facilities/visitors",
+        "facilities/meeting-rooms"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 13.0
+    },
+    {
+      "id": "tune-04",
+      "split": "tune",
+      "category": "direct",
+      "question": "How much do I get back for petrol if I drive my own vehicle to a customer?",
+      "sources": [
+        "travel/private-car"
+      ],
+      "ranked": [
+        "travel/private-car",
+        "procurement/quotes",
+        "procurement/approval-limits",
+        "travel/cash-advance",
+        "benefits/transport",
+        "conduct/gifts",
+        "data-protection/customer-retention",
+        "home-office/equipment",
+        "working-time/on-call",
+        "expenses/travel-evidence"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 17.6
+    },
+    {
+      "id": "tune-05",
+      "split": "tune",
+      "category": "direct",
+      "question": "How many days a week am I allowed to stay home and work?",
+      "sources": [
+        "home-office/weekly-days"
+      ],
+      "ranked": [
+        "home-office/safety-check",
+        "home-office/weekly-days",
+        "working-time/breaks",
+        "leave/annual-notice",
+        "facilities/office-hours",
+        "benefits/anniversary",
+        "family-leave/sick-child",
+        "home-office/availability",
+        "devices/private-use",
+        "conduct/second-job"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.5,
+      "milliseconds": 17.1
+    },
+    {
+      "id": "tune-06",
+      "split": "tune",
+      "category": "direct",
+      "question": "Will the firm chip in for a new chair at my house?",
+      "sources": [
+        "home-office/equipment"
+      ],
+      "ranked": [
+        "home-office/equipment",
+        "devices/laptop-replacement",
+        "offboarding/returning-equipment",
+        "procurement/new-supplier",
+        "travel/flight-class",
+        "working-time/part-time",
+        "home-office/safety-check",
+        "training/repayment",
+        "facilities/desk-booking",
+        "benefits/transport"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 16.1
+    },
+    {
+      "id": "tune-07",
+      "split": "tune",
+      "category": "direct",
+      "question": "We are expecting a baby. How long can I be off with pay?",
+      "sources": [
+        "family-leave/parental-duration"
+      ],
+      "ranked": [
+        "family-leave/parental-duration",
+        "family-leave/parental-notice",
+        "family-leave/sick-child",
+        "family-leave/bereavement",
+        "working-time/overtime-balance",
+        "offboarding/remaining-leave",
+        "working-time/part-time",
+        "expenses/medical-deadline",
+        "training/repayment",
+        "family-leave/wedding"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 17.0
+    },
+    {
+      "id": "tune-08",
+      "split": "tune",
+      "category": "direct",
+      "question": "My six-year-old daughter has a fever and cannot go to school. Do I have to use my holidays?",
+      "sources": [
+        "family-leave/sick-child"
+      ],
+      "ranked": [
+        "family-leave/sick-child",
+        "leave/sick-notice",
+        "home-office/safety-check",
+        "family-leave/parental-notice",
+        "benefits/anniversary",
+        "family-leave/parental-duration",
+        "expenses/travel-deadline",
+        "devices/private-use",
+        "health-safety/accident",
+        "facilities/visitors"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 16.1
+    },
+    {
+      "id": "tune-09",
+      "split": "tune",
+      "category": "direct",
+      "question": "Do I get money for the extra hours I put in?",
+      "sources": [
+        "working-time/overtime-balance"
+      ],
+      "ranked": [
+        "facilities/office-hours",
+        "offboarding/remaining-leave",
+        "conduct/second-job",
+        "working-time/overtime-balance",
+        "travel/cash-advance",
+        "working-time/breaks",
+        "working-time/overtime-approval",
+        "onboarding/documents",
+        "travel/flight-class",
+        "working-time/on-call"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.25,
+      "milliseconds": 16.4
+    },
+    {
+      "id": "tune-10",
+      "split": "tune",
+      "category": "direct",
+      "question": "When do I get a new computer?",
+      "sources": [
+        "devices/laptop-replacement"
+      ],
+      "ranked": [
+        "devices/laptop-replacement",
+        "home-office/safety-check",
+        "onboarding/documents",
+        "offboarding/returning-equipment",
+        "facilities/desk-booking",
+        "access/permanent-review",
+        "access/temporary-duration",
+        "training/security-course",
+        "devices/lost-device",
+        "data-protection/access-request"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 17.5
+    },
+    {
+      "id": "tune-11",
+      "split": "tune",
+      "category": "direct",
+      "question": "How long does my login secret need to be?",
+      "sources": [
+        "passwords/length"
+      ],
+      "ranked": [
+        "passwords/forgotten",
+        "passwords/length",
+        "training/security-course",
+        "data-protection/breach",
+        "data-protection/access-request",
+        "access/permanent-review",
+        "data-protection/external-sharing",
+        "onboarding/documents",
+        "passwords/second-factor",
+        "conduct/reporting-misconduct"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.5,
+      "milliseconds": 17.4
+    },
+    {
+      "id": "tune-12",
+      "split": "tune",
+      "category": "direct",
+      "question": "I typed my login wrong too many times and now I cannot get in. How long until it works again?",
+      "sources": [
+        "passwords/forgotten"
+      ],
+      "ranked": [
+        "passwords/forgotten",
+        "access/temporary-duration",
+        "passwords/length",
+        "home-office/safety-check",
+        "passwords/second-factor",
+        "training/security-course",
+        "conduct/reporting-misconduct",
+        "access/permanent-review",
+        "offboarding/reference",
+        "incidents/reporting"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 14.3
+    },
+    {
+      "id": "tune-13",
+      "split": "tune",
+      "category": "direct",
+      "question": "When do we have to erase information about a former client?",
+      "sources": [
+        "data-protection/customer-retention"
+      ],
+      "ranked": [
+        "data-protection/customer-retention",
+        "conduct/reporting-misconduct",
+        "data-protection/breach",
+        "data-protection/access-request",
+        "data-protection/external-sharing",
+        "onboarding/documents",
+        "devices/lost-device",
+        "passwords/forgotten",
+        "offboarding/reference",
+        "onboarding/buddy"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 12.5
+    },
+    {
+      "id": "tune-14",
+      "split": "tune",
+      "category": "direct",
+      "question": "How much may I spend on courses each year?",
+      "sources": [
+        "training/budget"
+      ],
+      "ranked": [
+        "training/budget",
+        "training/languages",
+        "training/repayment",
+        "benefits/sports",
+        "travel/flight-class",
+        "benefits/transport",
+        "health-safety/eye-test",
+        "travel/private-car",
+        "home-office/equipment",
+        "travel/cash-advance"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 12.7
+    },
+    {
+      "id": "tune-15",
+      "split": "tune",
+      "category": "direct",
+      "question": "Who signs off an order worth 7,500 euros?",
+      "sources": [
+        "procurement/approval-limits"
+      ],
+      "ranked": [
+        "conduct/gifts",
+        "procurement/quotes",
+        "procurement/approval-limits",
+        "travel/cash-advance",
+        "working-time/on-call",
+        "benefits/sports",
+        "benefits/referral",
+        "home-office/equipment",
+        "travel/hotel-limit",
+        "procurement/new-supplier"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "milliseconds": 17.7
+    },
+    {
+      "id": "tune-16",
+      "split": "tune",
+      "category": "direct",
+      "question": "What do I need to send in before I start my new job here?",
+      "sources": [
+        "onboarding/documents"
+      ],
+      "ranked": [
+        "onboarding/documents",
+        "expenses/medical-evidence",
+        "conduct/second-job",
+        "facilities/office-hours",
+        "leave/annual-notice",
+        "family-leave/parental-notice",
+        "home-office/safety-check",
+        "working-time/part-time",
+        "facilities/visitors",
+        "procurement/new-supplier"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 17.1
+    },
+    {
+      "id": "tune-17",
+      "split": "tune",
+      "category": "direct",
+      "question": "I slipped on the stairs in the office but I am fine. Do I need to tell anybody?",
+      "sources": [
+        "health-safety/accident"
+      ],
+      "ranked": [
+        "health-safety/accident",
+        "conduct/reporting-misconduct",
+        "data-protection/breach",
+        "offboarding/returning-equipment",
+        "health-safety/evacuation",
+        "expenses/travel-evidence",
+        "home-office/safety-check",
+        "devices/lost-device",
+        "onboarding/documents",
+        "family-leave/parental-notice"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 12.5
+    },
+    {
+      "id": "tune-18",
+      "split": "tune",
+      "category": "direct",
+      "question": "A supplier wants to give me a 90 euro bottle of wine. Is that okay?",
+      "sources": [
+        "conduct/gifts"
+      ],
+      "ranked": [
+        "conduct/gifts",
+        "procurement/quotes",
+        "procurement/approval-limits",
+        "home-office/equipment",
+        "travel/hotel-limit",
+        "travel/private-car",
+        "benefits/sports",
+        "health-safety/eye-test",
+        "travel/cash-advance",
+        "benefits/referral"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 16.3
+    },
+    {
+      "id": "tune-19",
+      "split": "tune",
+      "category": "direct",
+      "question": "What do I get if a friend of mine is hired because of me?",
+      "sources": [
+        "benefits/referral"
+      ],
+      "ranked": [
+        "onboarding/buddy",
+        "benefits/referral",
+        "onboarding/documents",
+        "conduct/reporting-misconduct",
+        "conduct/gifts",
+        "conduct/second-job",
+        "onboarding/probation-notice",
+        "home-office/weekly-days",
+        "training/repayment",
+        "health-safety/accident"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.5,
+      "milliseconds": 16.2
+    },
+    {
+      "id": "tune-20",
+      "split": "tune",
+      "category": "direct",
+      "question": "Someone is coming to see me at the office tomorrow. What do I have to do first?",
+      "sources": [
+        "facilities/visitors"
+      ],
+      "ranked": [
+        "onboarding/documents",
+        "facilities/visitors",
+        "facilities/meeting-rooms",
+        "health-safety/evacuation",
+        "facilities/office-hours",
+        "facilities/desk-booking",
+        "family-leave/parental-notice",
+        "travel/booking",
+        "leave/sick-notice",
+        "home-office/availability"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.5,
+      "milliseconds": 16.4
+    },
+    {
+      "id": "tune-21",
+      "split": "tune",
+      "category": "multi",
+      "question": "I want to go part-time. How early must I ask, and how soon will I hear back?",
+      "sources": [
+        "working-time/part-time"
+      ],
+      "ranked": [
+        "working-time/part-time",
+        "family-leave/parental-notice",
+        "leave/annual-notice",
+        "facilities/office-hours",
+        "facilities/visitors",
+        "home-office/availability",
+        "training/security-course",
+        "onboarding/documents",
+        "leave/sick-notice",
+        "facilities/meeting-rooms"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 13.9
+    },
+    {
+      "id": "tune-22",
+      "split": "tune",
+      "category": "multi",
+      "question": "We want to buy a machine for 20,000 euros. Who approves it and how many offers do we need?",
+      "sources": [
+        "procurement/approval-limits",
+        "procurement/quotes"
+      ],
+      "ranked": [
+        "procurement/approval-limits",
+        "procurement/quotes",
+        "conduct/gifts",
+        "home-office/equipment",
+        "travel/hotel-limit",
+        "benefits/sports",
+        "travel/private-car",
+        "travel/cash-advance",
+        "training/budget",
+        "working-time/on-call"
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 14.2
+    },
+    {
+      "id": "tune-23",
+      "split": "tune",
+      "category": "multi",
+      "question": "I lost my badge and my work phone. Who do I tell about each of them?",
+      "sources": [
+        "facilities/lost-badge",
+        "devices/lost-device"
+      ],
+      "ranked": [
+        "facilities/lost-badge",
+        "offboarding/returning-equipment",
+        "devices/lost-device",
+        "data-protection/breach",
+        "devices/private-phone",
+        "passwords/forgotten",
+        "onboarding/buddy",
+        "onboarding/documents",
+        "procurement/company-card",
+        "conduct/reporting-misconduct"
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 15.4
+    },
+    {
+      "id": "tune-24",
+      "split": "tune",
+      "category": "multi",
+      "question": "How long is the trial period for new staff, and how much notice applies during it?",
+      "sources": [
+        "onboarding/probation",
+        "onboarding/probation-notice"
+      ],
+      "ranked": [
+        "offboarding/notice",
+        "onboarding/probation",
+        "onboarding/probation-notice",
+        "leave/annual-notice",
+        "working-time/part-time",
+        "offboarding/reference",
+        "facilities/office-hours",
+        "training/security-course",
+        "expenses/medical-deadline",
+        "family-leave/parental-notice"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.5,
+      "milliseconds": 12.5
+    },
+    {
+      "id": "tune-25",
+      "split": "tune",
+      "category": "multi",
+      "question": "I leave next month. What do I hand in, and what happens to the holidays I have not taken?",
+      "sources": [
+        "offboarding/returning-equipment",
+        "offboarding/remaining-leave"
+      ],
+      "ranked": [
+        "leave/annual-notice",
+        "offboarding/remaining-leave",
+        "benefits/anniversary",
+        "family-leave/wedding",
+        "family-leave/sick-child",
+        "family-leave/parental-notice",
+        "onboarding/documents",
+        "expenses/travel-deadline",
+        "leave/sick-notice",
+        "travel/booking"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 0.5,
+      "recall@5": 0.5,
+      "recall@10": 0.5,
+      "reciprocal_rank": 0.5,
+      "milliseconds": 17.5
+    },
+    {
+      "id": "tune-26",
+      "split": "tune",
+      "category": "multi",
+      "question": "For parental leave, how long is it and when do I have to announce it?",
+      "sources": [
+        "family-leave/parental-duration",
+        "family-leave/parental-notice"
+      ],
+      "ranked": [
+        "family-leave/parental-notice",
+        "family-leave/parental-duration",
+        "leave/annual-notice",
+        "family-leave/sick-child",
+        "leave/sick-notice",
+        "working-time/part-time",
+        "offboarding/notice",
+        "family-leave/bereavement",
+        "onboarding/probation-notice",
+        "offboarding/remaining-leave"
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 12.7
+    },
+    {
+      "id": "tune-27",
+      "split": "tune",
+      "category": "multi",
+      "question": "How early must I book a work trip, and can I get money in advance?",
+      "sources": [
+        "travel/booking",
+        "travel/cash-advance"
+      ],
+      "ranked": [
+        "travel/cash-advance",
+        "travel/booking",
+        "onboarding/documents",
+        "facilities/visitors",
+        "expenses/travel-deadline",
+        "facilities/desk-booking",
+        "leave/annual-notice",
+        "home-office/safety-check",
+        "offboarding/remaining-leave",
+        "facilities/office-hours"
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 17.0
+    },
+    {
+      "id": "tune-28",
+      "split": "tune",
+      "category": "ambiguous",
+      "question": "How much notice do I have to give if I want to quit? I finished my probation last year.",
+      "sources": [
+        "offboarding/notice"
+      ],
+      "ranked": [
+        "onboarding/probation-notice",
+        "offboarding/notice",
+        "onboarding/probation",
+        "leave/annual-notice",
+        "offboarding/remaining-leave",
+        "benefits/anniversary",
+        "conduct/second-job",
+        "conduct/reporting-misconduct",
+        "family-leave/bereavement",
+        "benefits/referral"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.5,
+      "milliseconds": 17.0
+    },
+    {
+      "id": "tune-29",
+      "split": "tune",
+      "category": "ambiguous",
+      "question": "What is the maximum price for my hotel? It is a domestic trip.",
+      "sources": [
+        "travel/hotel-limit"
+      ],
+      "ranked": [
+        "travel/hotel-limit",
+        "travel/private-car",
+        "procurement/quotes",
+        "procurement/approval-limits",
+        "conduct/gifts",
+        "travel/cash-advance",
+        "facilities/visitors",
+        "home-office/equipment",
+        "benefits/transport",
+        "travel/booking"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 14.2
+    },
+    {
+      "id": "tune-30",
+      "split": "tune",
+      "category": "ambiguous",
+      "question": "Someone in my family died. How many days off do I get? It was my aunt.",
+      "sources": [
+        "family-leave/bereavement"
+      ],
+      "ranked": [
+        "family-leave/bereavement",
+        "benefits/anniversary",
+        "leave/sick-notice",
+        "family-leave/sick-child",
+        "family-leave/parental-duration",
+        "health-safety/accident",
+        "family-leave/wedding",
+        "family-leave/parental-notice",
+        "leave/annual-notice",
+        "expenses/medical-deadline"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 12.8
+    },
+    {
+      "id": "tune-31",
+      "split": "tune",
+      "category": "ambiguous",
+      "question": "How long a break do I have to take? I work for more than 9 hours that day.",
+      "sources": [
+        "working-time/breaks"
+      ],
+      "ranked": [
+        "working-time/breaks",
+        "home-office/safety-check",
+        "leave/annual-notice",
+        "home-office/weekly-days",
+        "family-leave/sick-child",
+        "facilities/office-hours",
+        "working-time/part-time",
+        "benefits/anniversary",
+        "offboarding/remaining-leave",
+        "family-leave/parental-notice"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 18.0
+    },
+    {
+      "id": "test-01",
+      "split": "test",
+      "category": "direct",
+      "question": "I sent a list of customers to the wrong person by accident. How quickly do I have to report that?",
+      "sources": [
+        "data-protection/breach"
+      ],
+      "ranked": [
+        "conduct/reporting-misconduct",
+        "data-protection/access-request",
+        "data-protection/breach",
+        "devices/lost-device",
+        "incidents/reporting",
+        "health-safety/accident",
+        "procurement/new-supplier",
+        "offboarding/reference",
+        "passwords/forgotten",
+        "data-protection/customer-retention"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "milliseconds": 14.3
+    },
+    {
+      "id": "test-02",
+      "split": "test",
+      "category": "direct",
+      "question": "Which seats can I book for a nine-hour flight?",
+      "sources": [
+        "travel/flight-class"
+      ],
+      "ranked": [
+        "travel/booking",
+        "travel/flight-class",
+        "facilities/desk-booking",
+        "facilities/meeting-rooms",
+        "travel/hotel-limit",
+        "facilities/visitors",
+        "benefits/transport",
+        "facilities/office-hours",
+        "working-time/breaks",
+        "procurement/quotes"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.5,
+      "milliseconds": 17.7
+    },
+    {
+      "id": "test-03",
+      "split": "test",
+      "category": "direct",
+      "question": "Can Finance give me some cash before I set off?",
+      "sources": [
+        "travel/cash-advance"
+      ],
+      "ranked": [
+        "travel/cash-advance",
+        "training/repayment",
+        "offboarding/remaining-leave",
+        "procurement/approval-limits",
+        "conduct/gifts",
+        "expenses/travel-evidence",
+        "travel/booking",
+        "onboarding/documents",
+        "working-time/overtime-balance",
+        "working-time/overtime-approval"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 14.3
+    },
+    {
+      "id": "test-04",
+      "split": "test",
+      "category": "direct",
+      "question": "When do I have to pick up the phone on days when I am not in the office?",
+      "sources": [
+        "home-office/availability"
+      ],
+      "ranked": [
+        "facilities/office-hours",
+        "facilities/desk-booking",
+        "home-office/availability",
+        "home-office/safety-check",
+        "facilities/visitors",
+        "travel/booking",
+        "onboarding/documents",
+        "home-office/weekly-days",
+        "leave/sick-notice",
+        "offboarding/returning-equipment"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "milliseconds": 17.3
+    },
+    {
+      "id": "test-05",
+      "split": "test",
+      "category": "direct",
+      "question": "My mother passed away. How long can I stay away from work?",
+      "sources": [
+        "family-leave/bereavement"
+      ],
+      "ranked": [
+        "family-leave/bereavement",
+        "family-leave/sick-child",
+        "family-leave/parental-duration",
+        "family-leave/parental-notice",
+        "home-office/safety-check",
+        "leave/annual-notice",
+        "leave/sick-notice",
+        "working-time/part-time",
+        "home-office/weekly-days",
+        "working-time/breaks"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 17.5
+    },
+    {
+      "id": "test-06",
+      "split": "test",
+      "category": "direct",
+      "question": "I am getting married in June. Is there time off for that?",
+      "sources": [
+        "family-leave/wedding"
+      ],
+      "ranked": [
+        "family-leave/wedding",
+        "family-leave/parental-notice",
+        "facilities/office-hours",
+        "facilities/visitors",
+        "leave/annual-notice",
+        "working-time/part-time",
+        "benefits/anniversary",
+        "working-time/breaks",
+        "home-office/safety-check",
+        "home-office/availability"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 16.7
+    },
+    {
+      "id": "test-07",
+      "split": "test",
+      "category": "direct",
+      "question": "What do I earn for being reachable at night for emergencies?",
+      "sources": [
+        "working-time/on-call"
+      ],
+      "ranked": [
+        "home-office/availability",
+        "working-time/on-call",
+        "travel/cash-advance",
+        "home-office/equipment",
+        "home-office/safety-check",
+        "facilities/office-hours",
+        "health-safety/accident",
+        "working-time/breaks",
+        "travel/hotel-limit",
+        "expenses/medical-evidence"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.5,
+      "milliseconds": 16.3
+    },
+    {
+      "id": "test-08",
+      "split": "test",
+      "category": "direct",
+      "question": "Can I read work messages on my own mobile?",
+      "sources": [
+        "devices/private-phone"
+      ],
+      "ranked": [
+        "devices/private-phone",
+        "home-office/availability",
+        "devices/private-use",
+        "offboarding/returning-equipment",
+        "health-safety/accident",
+        "devices/lost-device",
+        "passwords/sharing",
+        "conduct/press",
+        "home-office/safety-check",
+        "home-office/weekly-days"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 18.0
+    },
+    {
+      "id": "test-09",
+      "split": "test",
+      "category": "direct",
+      "question": "I need a program that is not in the catalogue. Who has to agree?",
+      "sources": [
+        "devices/software-installation"
+      ],
+      "ranked": [
+        "devices/software-installation",
+        "health-safety/evacuation",
+        "facilities/desk-booking",
+        "procurement/quotes",
+        "home-office/equipment",
+        "devices/lost-device",
+        "benefits/sports",
+        "procurement/approval-limits",
+        "training/budget",
+        "expenses/travel-evidence"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 19.4
+    },
+    {
+      "id": "test-10",
+      "split": "test",
+      "category": "direct",
+      "question": "May my son play games on my work computer?",
+      "sources": [
+        "devices/private-use"
+      ],
+      "ranked": [
+        "devices/private-use",
+        "home-office/safety-check",
+        "devices/software-installation",
+        "offboarding/returning-equipment",
+        "passwords/length",
+        "passwords/sharing",
+        "devices/lost-device",
+        "home-office/availability",
+        "access/approval",
+        "facilities/desk-booking"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 18.7
+    },
+    {
+      "id": "test-11",
+      "split": "test",
+      "category": "direct",
+      "question": "My boss is asking for my login while I am on holiday. Should I hand it over?",
+      "sources": [
+        "passwords/sharing"
+      ],
+      "ranked": [
+        "passwords/sharing",
+        "home-office/safety-check",
+        "devices/private-use",
+        "onboarding/documents",
+        "expenses/travel-deadline",
+        "leave/annual-notice",
+        "offboarding/returning-equipment",
+        "facilities/visitors",
+        "travel/booking",
+        "passwords/forgotten"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 18.3
+    },
+    {
+      "id": "test-12",
+      "split": "test",
+      "category": "direct",
+      "question": "A man wants to know what we have stored about him. What should I do with his message?",
+      "sources": [
+        "data-protection/access-request"
+      ],
+      "ranked": [
+        "data-protection/breach",
+        "data-protection/customer-retention",
+        "data-protection/access-request",
+        "devices/private-phone",
+        "data-protection/printing",
+        "devices/lost-device",
+        "passwords/sharing",
+        "facilities/lost-badge",
+        "data-protection/external-sharing",
+        "incidents/reporting"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.3333333333333333,
+      "milliseconds": 19.6
+    },
+    {
+      "id": "test-13",
+      "split": "test",
+      "category": "direct",
+      "question": "How can I send a secret document to a partner firm?",
+      "sources": [
+        "data-protection/external-sharing"
+      ],
+      "ranked": [
+        "data-protection/external-sharing",
+        "conduct/press",
+        "expenses/medical-evidence",
+        "onboarding/documents",
+        "devices/private-phone",
+        "data-protection/access-request",
+        "data-protection/breach",
+        "data-protection/printing",
+        "conduct/reporting-misconduct",
+        "conduct/gifts"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 21.1
+    },
+    {
+      "id": "test-14",
+      "split": "test",
+      "category": "direct",
+      "question": "I took an expensive course and want to change employer now. Do I owe anything?",
+      "sources": [
+        "training/repayment"
+      ],
+      "ranked": [
+        "training/repayment",
+        "training/languages",
+        "working-time/overtime-balance",
+        "working-time/part-time",
+        "expenses/medical-evidence",
+        "offboarding/remaining-leave",
+        "expenses/medical-deadline",
+        "training/budget",
+        "expenses/travel-deadline",
+        "family-leave/parental-duration"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 20.2
+    },
+    {
+      "id": "test-15",
+      "split": "test",
+      "category": "direct",
+      "question": "I paid with the company card. When are the receipts due?",
+      "sources": [
+        "procurement/company-card"
+      ],
+      "ranked": [
+        "procurement/company-card",
+        "expenses/travel-evidence",
+        "conduct/reporting-misconduct",
+        "expenses/travel-deadline",
+        "expenses/medical-deadline",
+        "onboarding/documents",
+        "offboarding/returning-equipment",
+        "offboarding/reference",
+        "procurement/new-supplier",
+        "expenses/medical-evidence"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 20.5
+    },
+    {
+      "id": "test-16",
+      "split": "test",
+      "category": "direct",
+      "question": "Who will help me settle in during my first weeks?",
+      "sources": [
+        "onboarding/buddy"
+      ],
+      "ranked": [
+        "health-safety/first-aid",
+        "family-leave/parental-notice",
+        "procurement/new-supplier",
+        "family-leave/parental-duration",
+        "working-time/part-time",
+        "onboarding/buddy",
+        "facilities/visitors",
+        "facilities/meeting-rooms",
+        "onboarding/documents",
+        "benefits/sports"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.16666666666666666,
+      "milliseconds": 20.5
+    },
+    {
+      "id": "test-17",
+      "split": "test",
+      "category": "direct",
+      "question": "What is the drill when the siren goes off?",
+      "sources": [
+        "health-safety/evacuation"
+      ],
+      "ranked": [
+        "health-safety/evacuation",
+        "incidents/closure",
+        "incidents/reporting",
+        "working-time/on-call",
+        "devices/lost-device",
+        "offboarding/returning-equipment",
+        "onboarding/buddy",
+        "facilities/lost-badge",
+        "health-safety/accident",
+        "training/security-course"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 19.8
+    },
+    {
+      "id": "test-18",
+      "split": "test",
+      "category": "direct",
+      "question": "A reporter called me about our new product. What do I say?",
+      "sources": [
+        "conduct/press"
+      ],
+      "ranked": [
+        "conduct/press",
+        "onboarding/buddy",
+        "incidents/reporting",
+        "conduct/reporting-misconduct",
+        "facilities/lost-badge",
+        "data-protection/breach",
+        "procurement/quotes",
+        "devices/laptop-replacement",
+        "offboarding/returning-equipment",
+        "offboarding/reference"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 21.4
+    },
+    {
+      "id": "test-19",
+      "split": "test",
+      "category": "direct",
+      "question": "Do you pay for my bus pass?",
+      "sources": [
+        "benefits/transport"
+      ],
+      "ranked": [
+        "benefits/transport",
+        "expenses/travel-evidence",
+        "facilities/lost-badge",
+        "travel/private-car",
+        "travel/hotel-limit",
+        "procurement/quotes",
+        "travel/cash-advance",
+        "benefits/sports",
+        "travel/booking",
+        "travel/flight-class"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 22.7
+    },
+    {
+      "id": "test-20",
+      "split": "test",
+      "category": "direct",
+      "question": "Can I come in on a Sunday to finish something?",
+      "sources": [
+        "facilities/office-hours"
+      ],
+      "ranked": [
+        "facilities/office-hours",
+        "facilities/visitors",
+        "working-time/breaks",
+        "leave/annual-notice",
+        "travel/booking",
+        "facilities/meeting-rooms",
+        "family-leave/wedding",
+        "facilities/desk-booking",
+        "leave/sick-notice",
+        "offboarding/remaining-leave"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 17.3
+    },
+    {
+      "id": "test-21",
+      "split": "test",
+      "category": "multi",
+      "question": "How often can I have my eyes checked, and what do I get for glasses?",
+      "sources": [
+        "health-safety/eye-test"
+      ],
+      "ranked": [
+        "health-safety/eye-test",
+        "home-office/safety-check",
+        "home-office/equipment",
+        "procurement/new-supplier",
+        "access/permanent-review",
+        "onboarding/documents",
+        "devices/laptop-replacement",
+        "facilities/visitors",
+        "working-time/on-call",
+        "onboarding/probation"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 18.5
+    },
+    {
+      "id": "test-22",
+      "split": "test",
+      "category": "multi",
+      "question": "I work late a lot. Who has to agree beforehand, and how is it made up to me?",
+      "sources": [
+        "working-time/overtime-approval",
+        "working-time/overtime-balance"
+      ],
+      "ranked": [
+        "facilities/office-hours",
+        "home-office/availability",
+        "working-time/breaks",
+        "home-office/safety-check",
+        "working-time/overtime-approval",
+        "working-time/part-time",
+        "home-office/weekly-days",
+        "onboarding/documents",
+        "health-safety/accident",
+        "conduct/reporting-misconduct"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 0.0,
+      "recall@5": 0.5,
+      "recall@10": 0.5,
+      "reciprocal_rank": 0.2,
+      "milliseconds": 17.1
+    },
+    {
+      "id": "test-23",
+      "split": "test",
+      "category": "multi",
+      "question": "I start next month. When must I finish the security course, and how long is my probation?",
+      "sources": [
+        "training/security-course",
+        "onboarding/probation"
+      ],
+      "ranked": [
+        "onboarding/probation",
+        "training/security-course",
+        "offboarding/notice",
+        "onboarding/probation-notice",
+        "home-office/safety-check",
+        "leave/annual-notice",
+        "family-leave/parental-notice",
+        "facilities/office-hours",
+        "access/permanent-review",
+        "data-protection/access-request"
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 19.0
+    },
+    {
+      "id": "test-24",
+      "split": "test",
+      "category": "multi",
+      "question": "My phone with customer details was stolen. Who must I inform, and how fast?",
+      "sources": [
+        "devices/lost-device",
+        "data-protection/breach"
+      ],
+      "ranked": [
+        "devices/lost-device",
+        "data-protection/breach",
+        "conduct/reporting-misconduct",
+        "data-protection/access-request",
+        "devices/private-phone",
+        "incidents/reporting",
+        "data-protection/customer-retention",
+        "passwords/forgotten",
+        "offboarding/returning-equipment",
+        "facilities/lost-badge"
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 20.9
+    },
+    {
+      "id": "test-25",
+      "split": "test",
+      "category": "multi",
+      "question": "We want to order from a company we never used, for 6,000 euros. What is needed?",
+      "sources": [
+        "procurement/new-supplier",
+        "procurement/quotes"
+      ],
+      "ranked": [
+        "procurement/quotes",
+        "procurement/approval-limits",
+        "conduct/gifts",
+        "home-office/equipment",
+        "travel/private-car",
+        "travel/cash-advance",
+        "benefits/sports",
+        "training/budget",
+        "travel/hotel-limit",
+        "health-safety/eye-test"
+      ],
+      "recall@1": 0.5,
+      "recall@3": 0.5,
+      "recall@5": 0.5,
+      "recall@10": 0.5,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 22.7
+    },
+    {
+      "id": "test-26",
+      "split": "test",
+      "category": "multi",
+      "question": "What does the company pay for sports and for my pension?",
+      "sources": [
+        "benefits/sports",
+        "benefits/pension"
+      ],
+      "ranked": [
+        "benefits/pension",
+        "benefits/sports",
+        "benefits/transport",
+        "training/budget",
+        "health-safety/eye-test",
+        "travel/private-car",
+        "home-office/equipment",
+        "training/repayment",
+        "working-time/overtime-balance",
+        "benefits/referral"
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 20.4
+    },
+    {
+      "id": "test-27",
+      "split": "test",
+      "category": "multi",
+      "question": "How do I sign in: how long must the password be, and can I get the code by text message?",
+      "sources": [
+        "passwords/length",
+        "passwords/second-factor"
+      ],
+      "ranked": [
+        "passwords/second-factor",
+        "passwords/length",
+        "passwords/forgotten",
+        "access/temporary-duration",
+        "access/permanent-review",
+        "access/approval",
+        "training/security-course",
+        "data-protection/access-request",
+        "home-office/safety-check",
+        "working-time/breaks"
+      ],
+      "recall@1": 0.5,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 21.9
+    },
+    {
+      "id": "test-28",
+      "split": "test",
+      "category": "ambiguous",
+      "question": "How long is my notice period? I am still in my probation period.",
+      "sources": [
+        "onboarding/probation-notice"
+      ],
+      "ranked": [
+        "offboarding/notice",
+        "onboarding/probation-notice",
+        "onboarding/probation",
+        "conduct/reporting-misconduct",
+        "working-time/part-time",
+        "offboarding/reference",
+        "leave/annual-notice",
+        "access/permanent-review",
+        "conduct/second-job",
+        "family-leave/parental-notice"
+      ],
+      "recall@1": 0.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 0.5,
+      "milliseconds": 22.2
+    },
+    {
+      "id": "test-29",
+      "split": "test",
+      "category": "ambiguous",
+      "question": "I lost something that belongs to the company. Who do I report it to? It is my access badge.",
+      "sources": [
+        "facilities/lost-badge"
+      ],
+      "ranked": [
+        "facilities/lost-badge",
+        "offboarding/returning-equipment",
+        "devices/lost-device",
+        "data-protection/breach",
+        "conduct/reporting-misconduct",
+        "incidents/reporting",
+        "access/approval",
+        "procurement/company-card",
+        "passwords/forgotten",
+        "data-protection/access-request"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 24.0
+    },
+    {
+      "id": "test-30",
+      "split": "test",
+      "category": "ambiguous",
+      "question": "Who has to approve my purchase? It costs 300 euros.",
+      "sources": [
+        "procurement/approval-limits"
+      ],
+      "ranked": [
+        "procurement/approval-limits",
+        "procurement/quotes",
+        "conduct/gifts",
+        "access/approval",
+        "travel/cash-advance",
+        "working-time/on-call",
+        "expenses/travel-evidence",
+        "home-office/equipment",
+        "travel/hotel-limit",
+        "devices/software-installation"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 25.0
+    },
+    {
+      "id": "test-31",
+      "split": "test",
+      "category": "ambiguous",
+      "question": "What class may I fly in? The flight takes 2 hours.",
+      "sources": [
+        "travel/flight-class"
+      ],
+      "ranked": [
+        "travel/flight-class",
+        "travel/booking",
+        "facilities/office-hours",
+        "facilities/visitors",
+        "facilities/meeting-rooms",
+        "training/security-course",
+        "procurement/new-supplier",
+        "travel/cash-advance",
+        "working-time/breaks",
+        "benefits/transport"
+      ],
+      "recall@1": 1.0,
+      "recall@3": 1.0,
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "reciprocal_rank": 1.0,
+      "milliseconds": 22.1
+    }
+  ]
+}

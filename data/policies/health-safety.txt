@@ -1,0 +1,15 @@
+# Synthetic company health-safety policy
+
+Groups: everyone
+
+## accident | Accidents at work
+Report an accident at work to the safety officer on the same working day, even if nobody needed treatment.
+
+## evacuation | Fire alarm
+When the fire alarm sounds, leave the building by the stairs and go to the meeting point in the north courtyard.
+
+## first-aid | First aiders
+Each floor has at least two trained first aiders. Their names are listed next to the lifts.
+
+## eye-test | Eye tests and screen glasses
+The company pays for an eye test every 2 years and contributes up to 120 euros towards screen glasses.

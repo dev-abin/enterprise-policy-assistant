@@ -77,7 +77,7 @@ def test_result_count_is_limited(policies):
 )
 def test_search_returns_only_readable_documents(index, groups, restricted):
     policies = index.readable_by(groups)
-    shared = {"access", "expenses", "incidents", "leave"}
+    shared = set(index.bundled) - {"compensation", "administration"}
     # Ask for more than exists, in words that match the restricted text best.
     for query in ("Salary band for a senior engineer", "Emergency administrator"):
         found = policies.search(query, k=100)

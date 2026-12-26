@@ -148,6 +148,18 @@ The tests use a mocked model, so Ollama is not required. One test needs Redis an
 
 ## Evaluation
 
+The benchmark has 80 questions in everyday words. It scores the search, the verifier, and the complete answers separately, which shows where a wrong answer comes from:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/evaluate.py search
+.\.venv\Scripts\python.exe scripts/evaluate.py verifier
+.\.venv\Scripts\python.exe scripts/evaluate.py answers
+```
+
+These use the tuning half of the questions. Add `--split test` for the held-out half, to confirm an improvement. Currently, 64 to 65 of all 80 answers are correct, and the search finds 93% of the needed policy sections. The [quality report](results/baselines/2026-12-26-quality/README.md) explains the results and the remaining problems.
+
+There are also three smaller sets:
+
 ```powershell
 # Development questions
 .\.venv\Scripts\python.exe scripts/run_cases.py --split dev
@@ -159,9 +171,9 @@ The tests use a mocked model, so Ollama is not required. One test needs Redis an
 .\.venv\Scripts\python.exe scripts/run_cases.py --split permissions
 ```
 
-Each run needs Ollama and writes its results and traces to `results/`.
+All commands except the search score need Ollama. Results and traces are written to `results/`.
 
-On the eight held-out questions, an earlier version of the workflow answered 7 correctly and declined both unsupported questions. The current prompts and execution limits have not been re-evaluated on that set. See the [evaluation report](results/error_analysis.md) for the scoring method and failure analysis, and the [latency baseline](results/baselines/2026-12-25-qwen4b/README.md) for current response times.
+The current version passes all 19 questions in the smaller sets. An [earlier report](results/error_analysis.md) covers the first version, which answered 7 of the 8 held-out questions correctly. See the [latency baseline](results/baselines/2026-12-25-qwen4b/README.md) for current response times.
 
 ## Monitoring
 

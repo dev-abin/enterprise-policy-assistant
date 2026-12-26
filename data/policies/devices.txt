@@ -1,0 +1,18 @@
+# Synthetic company devices policy
+
+Groups: everyone
+
+## laptop-replacement | Laptop replacement
+Company laptops are replaced every 4 years. Earlier replacement requires a confirmed defect.
+
+## lost-device | Lost or stolen devices
+Report a lost or stolen laptop or phone to the IT service desk within 1 hour, so that it can be locked and erased remotely.
+
+## private-phone | Company email on a private phone
+Company email may be used on a private phone only after installing the device management app.
+
+## software-installation | Installing software
+Install software only from the company software catalogue. Any other software requires approval from the IT security team.
+
+## private-use | Private use of company laptops
+Occasional private use of a company laptop is allowed outside working hours. Family members may not use it.

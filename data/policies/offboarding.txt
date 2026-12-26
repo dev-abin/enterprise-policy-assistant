@@ -1,0 +1,15 @@
+# Synthetic company offboarding policy
+
+Groups: everyone
+
+## notice | Notice after probation
+After probation, the notice period is 3 months to the end of a month. Notice must be given in writing.
+
+## returning-equipment | Returning company equipment
+Return the laptop, phone, and access badge to the IT service desk on the last working day.
+
+## remaining-leave | Remaining annual leave when leaving
+Remaining annual leave is taken before the last working day. If this is not possible, it is paid out with the final salary.
+
+## reference | Reference letter
+HR issues a reference letter within 4 weeks after it is requested.

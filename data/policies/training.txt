@@ -1,0 +1,15 @@
+# Synthetic company training policy
+
+Groups: everyone
+
+## budget | Training budget
+Each employee has a training budget of 1,500 euros per calendar year. Unused amounts are not carried over.
+
+## repayment | Repayment of training costs
+Employees who leave the company within 12 months of a course that cost more than 1,000 euros repay 50 percent of its price.
+
+## security-course | Mandatory security training
+New employees complete the security training within 30 calendar days of joining. Everyone repeats it once a year.
+
+## languages | Language courses
+The company pays for one language course per year if the language is needed for the job. The line manager confirms this.

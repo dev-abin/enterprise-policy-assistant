@@ -1,0 +1,18 @@
+# Synthetic company travel policy
+
+Groups: everyone
+
+## booking | Booking business travel
+Book flights, trains, and hotels through the travel desk at least 14 calendar days before departure. Later bookings need a written reason from the line manager.
+
+## flight-class | Flight class
+Economy class applies to flights of less than 6 hours. Premium economy is allowed for flights of 6 hours or longer. Business class requires approval from a vice president.
+
+## hotel-limit | Hotel price limits
+Hotel rooms may cost up to 150 euros per night for domestic trips and up to 220 euros per night for international trips, including breakfast.
+
+## private-car | Using a private car for business trips
+The company pays 0.30 euros per kilometre for business trips in a private car, up to 150 euros per trip.
+
+## cash-advance | Travel cash advance
+Employees can receive an advance of up to 500 euros before a trip. Request it from Finance at least 5 working days before departure.

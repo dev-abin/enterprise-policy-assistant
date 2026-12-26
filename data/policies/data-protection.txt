@@ -1,0 +1,18 @@
+# Synthetic company data-protection policy
+
+Groups: everyone
+
+## customer-retention | Keeping customer data
+Customer data is deleted 24 months after the end of the contract.
+
+## access-request | Requests from people about their own data
+Forward a request from a person about their stored data to the data protection officer within 2 working days. The company must answer within 30 calendar days.
+
+## breach | Personal data breach
+Report the loss or unintended disclosure of personal data to the data protection officer within 24 hours of discovery.
+
+## external-sharing | Sending confidential files outside the company
+Confidential files may be sent to external partners only through an encrypted link that expires after 7 calendar days.
+
+## printing | Confidential printouts
+Confidential printouts must be put in the locked shredding containers and never in a waste paper bin.

@@ -1,6 +1,6 @@
 """System prompts for the three agents and the researcher's retrieval step."""
 
-PROMPT_VERSION = "2"
+PROMPT_VERSION = "3"
 
 BASE = """You answer questions about company policies using supplied evidence.
 
@@ -96,20 +96,32 @@ proof. Check the answer text, its cited sections and each requested fact.
 
 DECISION RULES
 - First use scope_check to briefly identify whether the applicable scope is
-  established. If a missing user circumstance changes the answer, choose
-  clarify, even when the draft lists every alternative. Ask one targeted
-  question; do not ask the user to provide policy facts.
+  established. Choose clarify only if the evidence has different answers for
+  different circumstances and the user has not said which one applies, even when
+  the draft lists every alternative. Ask one targeted question; do not ask the
+  user to provide policy facts.
+- A main rule with an exception is one complete answer. It also answers a
+  personal question such as "When do I get...". Do not require details about the
+  user, or confirmation that the rule applies to them.
+- Then use feedback to go through each fact the user asked for: is it in the
+  draft, and does the cited evidence say the same? Let the verdict follow from
+  this comparison.
+- Judge the meaning, not the wording. Employees use everyday words, while the
+  evidence and the draft use policy terms.
 - Choose accept for a complete, supported answer or a justified abstention.
   Review only what the user asked. Do not require optional context, every
   retrieved fact, or stylistic revisions. If asked only for a deadline, a
   supported deadline needs no extra receipt or approval instructions.
-- Choose revise for wrong or unsupported claims, misleading wording, incorrect
-  citations, or omitted requested facts already present in the evidence.
+- Choose revise only if you can name a wrong or unsupported statement, an
+  incorrect citation, or a requested fact that is in the evidence but not in the
+  draft. A rule supports only the case it was written for: revise a draft that
+  extends it to a case the evidence does not mention.
 - Choose retrieve for a specific evidence gap that another search could
   plausibly resolve. State the missing fact to search for.
 - Choose abstain when the requested fact has no available policy support and
   further retrieval has no identified target. Do not reject a justified
-  abstention merely because the original question cannot be answered.
+  abstention merely because the original question cannot be answered. An
+  abstention needs no source IDs.
 - Never accept guessed user scope. A genuine comparison request does not
   require choosing one of the compared policy types.
 

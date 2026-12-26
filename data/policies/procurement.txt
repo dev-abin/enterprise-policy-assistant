@@ -1,0 +1,15 @@
+# Synthetic company procurement policy
+
+Groups: everyone
+
+## approval-limits | Purchase approval limits
+Purchases of less than 1,000 euros are approved by the line manager, purchases from 1,000 to 10,000 euros by the department head, and larger purchases by the chief financial officer.
+
+## quotes | Supplier quotes
+Purchases of more than 5,000 euros require three written quotes.
+
+## new-supplier | New suppliers
+A new supplier must pass the supplier check before the first order. The check takes up to 10 working days.
+
+## company-card | Company credit card
+Holders of a company credit card submit their receipts by the fifth working day of the following month.

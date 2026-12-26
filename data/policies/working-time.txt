@@ -1,0 +1,18 @@
+# Synthetic company working-time policy
+
+Groups: everyone
+
+## overtime-approval | Overtime approval
+Overtime must be approved by the line manager before it is worked.
+
+## overtime-balance | Compensation for overtime
+Overtime is balanced with time off within 3 months. It is not paid out.
+
+## part-time | Changing to part-time work
+Submit a request for part-time work to HR at least 3 months before the planned start. HR replies within 4 weeks.
+
+## breaks | Rest breaks
+A break of 30 minutes is required after 6 hours of work, and a break of 45 minutes after 9 hours.
+
+## on-call | On-call duty
+Employees on call receive 200 euros per week and must respond to an alert within 30 minutes.

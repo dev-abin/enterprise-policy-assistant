@@ -1,4 +1,7 @@
-"""Generate the synthetic policies and question sets."""
+"""Generate the six original policies and the three small question sets.
+
+The other policies and the benchmark in data/ are edited directly.
+"""
 
 import json
 from pathlib import Path

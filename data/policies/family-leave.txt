@@ -1,0 +1,18 @@
+# Synthetic company family-leave policy
+
+Groups: everyone
+
+## parental-duration | Parental leave
+Parents receive 16 weeks of fully paid leave after a birth or an adoption.
+
+## parental-notice | Announcing parental leave
+Inform HR at least 8 weeks before the planned start of parental leave.
+
+## bereavement | Bereavement leave
+Employees receive 5 working days of paid leave after the death of a partner, parent, or child, and 2 working days for other relatives.
+
+## sick-child | Caring for a sick child
+Employees may take up to 10 working days of paid leave per calendar year to care for a sick child under 12.
+
+## wedding | Wedding leave
+Employees receive 1 working day of paid leave for their own wedding.
