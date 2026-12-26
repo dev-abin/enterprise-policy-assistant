@@ -1,10 +1,10 @@
 # Design
 
-This document covers the architecture, design decisions, message contract, and failure handling. See the [README](README.md) for setup and the [evaluation report](results/error_analysis.md) for results.
+This document covers the architecture, design decisions, message contract, and failure handling. See the [README](README.md) for setup and the [quality report](results/baselines/2026-12-26-quality/README.md) for results.
 
-## Problem and scope
+## Purpose and scope
 
-Employees need procedural answers from policies spread across expenses, leave, system access, and incident reporting. Incorrect deadlines, approvals, or eligibility rules can lead to the wrong action. The assistant retrieves policy evidence, asks about missing user circumstances when necessary, and returns an answer with citations or explains that it cannot answer.
+Company rules are spread across many policies, such as expenses, leave, travel, and IT security. A wrong deadline, approval, or limit can lead an employee to do the wrong thing. The assistant retrieves policy evidence, asks about missing user circumstances when necessary, and returns an answer with citations or explains that it cannot answer.
 
 The corpus contains 21 fictional English text policies and 82 sections. Two of the policies are restricted to a group. A benchmark of 80 questions and three smaller sets cover direct answers, multi-section answers, clarification, and unsupported requests. See the [data documentation](data/README.md) for details. The application runs locally. Uploads must be text files; PDF, Word, and scanned documents are not supported.
 
@@ -29,7 +29,7 @@ flowchart TD
     F --> UI
 ```
 
-LangGraph coordinates shared state. Branching nodes return `Command(update=..., goto=...)`; fixed transitions use edges. The orchestrator is deterministic and is not a fourth agent. All three roles share one local model, called sequentially with separate prompts and validated outputs.
+LangGraph coordinates shared state. Branching nodes return `Command(update=..., goto=...)`; fixed transitions use edges. The orchestrator that connects the agents is ordinary code and makes no model calls. All three roles share one local model, called sequentially with separate prompts and validated outputs.
 
 | Role | Inputs | Decisions and output |
 |---|---|---|
@@ -41,7 +41,7 @@ A normal successful path makes four model calls: search selection, research asse
 
 ### Human checkpoint
 
-“When should I submit my claim?” can refer to travel or medical claims. The researcher can ask which applies, then pause with LangGraph `interrupt()`. A nonempty reply resumes the same run via `Command(resume=...)`; the user can also cancel. The user supplies the interpretation, not the policy facts.
+"When should I submit my claim?" can refer to travel or medical claims. The researcher can ask which applies, then pause with LangGraph `interrupt()`. A nonempty reply resumes the same run via `Command(resume=...)`; the user can also cancel. The user supplies the interpretation, not the policy facts.
 
 The clarification node records the reply after `interrupt()` returns so restarting that node on resume does not duplicate earlier effects. Replies accumulate in the scope; previous evidence, draft, assessment, and feedback are cleared before research restarts. Clear questions proceed without a checkpoint. Missing policy facts cause abstention rather than a request for the user to invent policy information.
 
@@ -82,8 +82,8 @@ Prometheus metrics cover question outcomes, processing time, model calls, and ou
 
 | Choice | Alternative and reason not selected | Trade-off |
 |---|---|---|
-| Three separate agent roles | Single-pass RAG is sufficient for simple lookups; separate roles make evidence selection, clarification, and review explicit. Classical classification alone cannot synthesize open-ended procedural answers from evidence. | More calls and latency; separate roles do not guarantee better answer quality |
-| Exactly three agents | Combining writer and verifier removes separate review; a manager adds no distinct necessary responsibility. | Shared model weights can produce correlated errors |
+| Three agents with separate roles | A single model call after the search is enough for simple lookups, but it does not choose evidence, ask for missing details, or review the draft as separate steps. | More calls and latency; separate roles do not guarantee better answer quality |
+| A verifier separate from the writer | One agent that writes and checks its own answer needs fewer calls, but the draft gets no second review. | Both use the same model, so they can make the same mistake |
 | LangGraph | CrewAI is viable; explicit state updates and branching fit this bounded workflow. A custom loop would need its own checkpoint and resume machinery. | Additional framework and state complexity |
 | Local Qwen 3.5 4B in Ollama | The 9B variant leaves less memory headroom on the development laptop's 8 GB GPU. Hosted inference adds an external dependency. | Small-model tool use and verification can be unreliable |
 | CPU MiniLM and Chroma | Hosted embeddings add an external dependency; FAISS would need separate metadata and persistence handling. | CPU avoids GPU competition, but semantic matches can miss precise policy distinctions |
@@ -107,7 +107,7 @@ LangSmith and Langfuse are built for LLM applications. They are better suited to
 | Langfuse | Open source, with prompt and answer review, scoring, and prompt versions | Heavy to run locally: two application containers plus [PostgreSQL, ClickHouse, Redis, and file storage](https://langfuse.com/self-hosting) |
 | LangSmith | Close integration with LangChain and LangGraph, with evaluation tools | Mainly a hosted service, so traces leave the computer; [free usage is limited](https://www.langchain.com/pricing) and larger use is paid |
 
-The trade-off is that Tempo has no tools for judging answer quality. The audit log and the [evaluation report](results/error_analysis.md) cover that for now.
+The trade-off is that Tempo has no tools for judging answer quality. The audit log and the [benchmark](#evaluation) cover that for now.
 
 Both [Langfuse](https://langfuse.com/integrations/native/opentelemetry) and [LangSmith](https://docs.langchain.com/langsmith/trace-with-opentelemetry) accept OpenTelemetry data, so either can be added without replacing the existing spans. Langfuse would need the exporter changed from gRPC to HTTP. Prompt and answer text, which spans currently exclude, would also have to be included to make full use of either tool.
 

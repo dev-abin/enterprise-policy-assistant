@@ -1,4 +1,6 @@
-# Evaluation report
+# Evaluation of the first version
+
+This report covers prompt version 1. See the [quality report](baselines/2026-12-26-quality/README.md) for current results.
 
 ## Setup
 
@@ -59,4 +61,4 @@ Both traces were recorded with prompt version 1. The `trace` paths in `eval-agen
 
 ## Limitations
 
-Eight questions over a small synthetic corpus do not establish production accuracy, or show that separate agents outperform a single-pass approach. Prompt version 2, the higher execution limits, and later changes to the model client have been checked on the development questions only.
+Eight questions over a small synthetic corpus do not establish production accuracy, or show that separate agents outperform a single-pass approach. Prompt version 3 answers all eight questions correctly, but they are no longer unseen.

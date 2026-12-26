@@ -1,6 +1,6 @@
 # Monitoring
 
-Monitoring shows how the app is behaving while it runs: how many questions it receives, how they end, how long they take, and whether anything is failing. Request traces show where the time went in a single question. Monitoring does not measure whether answers are correct; the [evaluation report](results/error_analysis.md) covers that.
+Monitoring shows how the app is behaving while it runs: how many questions it receives, how they end, how long they take, and whether anything is failing. Request traces show where the time went in a single question. Monitoring does not measure whether answers are correct; the [quality report](results/baselines/2026-12-26-quality/README.md) covers that.
 
 ## How it works
 

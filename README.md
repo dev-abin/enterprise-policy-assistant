@@ -173,7 +173,7 @@ There are also three smaller sets:
 
 All commands except the search score need Ollama. Results and traces are written to `results/`.
 
-The current version passes all 19 questions in the smaller sets. An [earlier report](results/error_analysis.md) covers the first version, which answered 7 of the 8 held-out questions correctly. See the [latency baseline](results/baselines/2026-12-25-qwen4b/README.md) for current response times.
+The current version passes all 19 questions in the smaller sets. An [earlier report](results/error_analysis.md) covers the first version, which answered 7 of the 8 held-out questions correctly. See the [latency baseline](results/baselines/2026-12-25-qwen4b/README.md) for response times with one question at a time.
 
 ## Monitoring
 

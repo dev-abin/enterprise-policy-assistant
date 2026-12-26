@@ -47,7 +47,7 @@ Every question was run twice with each version.
 | Correct, held-out half | 30 and 30 of 40 | 33 and 32 of 40 |
 | **Correct, average of 80** | **62.5** | **64.5** |
 
-**This does not show a real improvement.** With the same version, 12 questions had a different outcome in the second run before the change, and 7 after it. So a difference of two is within the normal variation. The verifier itself improved, but it caused few of the wrong outcomes.
+**This does not show a real improvement.** Before the change, 12 questions with the same wording had a different outcome in the second run, and 7 after it. So a difference of two is within the normal variation. The verifier itself improved, but it caused few of the wrong outcomes.
 
 Outcomes that were not correct, in 160 answers each:
 

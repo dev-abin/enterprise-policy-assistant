@@ -1,6 +1,6 @@
 # Latency baseline: 2026-12-25
 
-Reference response times for the current application and model.
+Response times when questions are asked one at a time. They were measured when the project had four policies.
 
 ## Setup
 
