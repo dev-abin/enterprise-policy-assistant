@@ -136,7 +136,7 @@ for outcome in ("hit", "miss", "error"):
 for reason in ("queue_full", "wait_timeout"):
     API_REJECTED.labels(reason)
 
-for outcome in ("done", "failed", "retried"):
+for outcome in ("done", "failed", "retried", "abandoned"):
     DOCUMENTS.labels(outcome)
 for reason in ("password", "token"):
     AUTH_REFUSED.labels(reason)

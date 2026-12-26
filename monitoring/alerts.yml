@@ -21,3 +21,9 @@ groups:
           severity: warning
         annotations:
           summary: 'Uploaded policies have been unfinished for ten minutes; check the worker'
+      - alert: PolicyUploadsAbandoned
+        expr: max(rabbitmq_detailed_queue_messages_ready{queue="documents.failed"}) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Uploads were given up after repeated technical problems; see the documents.failed queue'

@@ -204,35 +204,52 @@ Creating search vectors for a large policy takes several seconds. The upload is 
 flowchart LR
     E[Editor] -->|file| A[API or chat page]
     A -->|1. text, waiting| S[(SQLite)]
-    A -->|2. upload number| Q[Redis queue]
+    A -->|2. upload number| Q[RabbitMQ queue]
     Q --> W[Celery worker]
+    Q -->|given up| F[Dead letter queue]
     W -->|3. vectors, done| S
     S -->|next question| I[Search index in each process]
 ```
 
 1. **Record:** permissions, name, size, and the `Groups` line are checked at once. The text is saved in SQLite as `waiting`.
-2. **Queue:** the job contains only the number of the upload, so policy text is not copied to Redis.
+2. **Queue:** the job contains only the number of the upload, so policy text is not copied to RabbitMQ. The upload is accepted only after RabbitMQ has saved the job.
 3. **Process:** the worker splits the text, creates the vectors, and saves them together with the status `done` in one step. A policy is either completely available or not at all.
 4. **Use:** before each question, a process checks whether anything new is done and adds it to its index. A question that is already running keeps the version it started with.
 
 | Decision | Reason |
 |---|---|
-| SQLite holds the status, not Celery | The queue can lose or repeat jobs. The record cannot, and it can be read without Celery. |
-| Workers look for stuck uploads in SQLite | Celery can hand out the job of a stopped worker again, but in tests this did not happen in the mode that works on Windows. |
-| A second Redis server for the queue | The cache may drop entries when it is full and saves nothing. The queue saves every job to disk and never drops one. |
+| SQLite holds the status, not the queue | RabbitMQ knows which jobs are waiting, but not whether an upload succeeded or why it failed. |
+| Workers also look for uploads without a job | The app could stop after recording an upload and before queueing it, or RabbitMQ could lose its data. After ten minutes without progress, the upload is queued again. |
+| RabbitMQ for the queue, Redis only for the cache | See the comparison below |
+| A dead letter queue for technical problems only | Someone has to solve the problem and queue the job again. A mistake in a file goes back to its author instead. |
+| RabbitMQ delays the next attempt, not Celery | Celery would create 28 extra queues for this. |
+| A worker reserves one job at a time | Otherwise it would hold jobs that a worker started later could do |
 | An index in memory for each process | Chroma's index files are not safe to share between processes. A larger collection would need Chroma as a server. |
 | Vectors stored under the policy version | Processing the same upload twice gives the same result, and old and new versions do not mix |
+
+The first version used a second Redis server as the queue. Both were tested by stopping a worker during a job:
+
+| | Redis | RabbitMQ |
+|---|---|---|
+| Job of a stopped worker | Not handed to the other worker in the mode that works on Windows, so the workers had to look for it in SQLite | Started by the other worker after 2 seconds |
+| Retries with a pause | Done by Celery | Built into the queue |
+| Dead letter queue | Not available | Built in |
+| Memory when idle | 7 MB | 141 MB |
+| Extra service | No, Redis is already used for the cache | Yes |
+
+Redis was sufficient for this amount of work, and SQLite prevents lost uploads with either. RabbitMQ is the better fit when jobs matter, because recovery is part of the queue instead of the application.
 
 **Failures:**
 
 | Problem | Result |
 |---|---|
-| The worker stops during a job | The upload stays `processing` and is queued again when a worker starts, or after about ten minutes by a worker that is still running |
+| The worker stops during a job | RabbitMQ gives the job to another worker after 2 seconds, or keeps it until one starts |
 | A job runs twice | A finished upload is skipped |
-| A temporary error | Up to five attempts, with a longer pause each time |
-| An upload that stops the worker every time | Marked `failed` after five attempts |
+| A temporary error | Up to five attempts, with a pause of 2, 4, 6, and 8 seconds. The job then moves to the dead letter queue and the upload is marked `failed`. |
+| An upload that stops the worker every time | The same, after stopping it five times |
 | A mistake in the file | Marked `failed` at once, with the reason |
-| The queue is unavailable | The upload is refused with status 503 after about one second. Questions still work. |
+| The queue is unavailable | The upload is refused with status 503 after 2 to 6 seconds. Questions still work, and nothing needs a restart afterwards. |
+| RabbitMQ restarts | Waiting jobs are saved on disk and continue |
 | Two uploads with the same name | The one sent last is used, even if the other finishes later |
 
 Measured on the development laptop on 26 December 2026:
@@ -242,9 +259,10 @@ Measured on the development laptop on 26 December 2026:
 | Policy with one section | Accepted in 19 ms, searchable after 0.1 s |
 | Policy with 300 sections (124 KB) | Accepted in 12 ms, searchable after 6.1 s |
 | Six of the large policies, one worker | 35 s |
-| Six of the large policies, two workers | 26 s |
+| Six of the large policies, two workers | 27 s |
 | Slowest health check of the API during these uploads | 24 ms |
-| Worker killed during a job, then restarted | Finished on the second attempt, with three uploads sent in the meantime |
+| Worker killed during a job, with a second one running | The second worker started the job after 2 s |
+| RabbitMQ stopped, then started | First upload afterwards accepted in 0.02 s, searchable after 1.2 s |
 
 A second worker did not halve the time, because creating the vectors already uses several processor cores.
 

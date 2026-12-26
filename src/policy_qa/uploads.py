@@ -137,6 +137,16 @@ class Uploads:
             (reason, now(), upload_id),
         )
 
+    def reopen(self, upload_id):
+        """Let a failed upload be processed again. Returns False if it has not failed."""
+        rows = self._run(
+            "UPDATE uploads SET status = 'waiting', attempts = 0, error = NULL,"
+            " finished_at = NULL, updated_at = ? WHERE id = ? AND status = 'failed'"
+            " RETURNING id",
+            (now(), upload_id),
+        )
+        return bool(rows)
+
     def unfinished(self):
         """Return the numbers of all uploads that still need a worker."""
         rows = self._run(

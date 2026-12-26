@@ -63,7 +63,9 @@ class Settings(BaseModel):
         validation_alias="POLICY_UPLOADS_FILE",
     )
     queue_url: str = Field(
-        "redis://127.0.0.1:6380/0", min_length=1, validation_alias="POLICY_QUEUE_URL"
+        "amqp://guest:guest@127.0.0.1:5672//",
+        min_length=1,
+        validation_alias="POLICY_QUEUE_URL",
     )
     worker_metrics_port: int = Field(
         8002, ge=1, le=65535, validation_alias="POLICY_WORKER_METRICS_PORT"

@@ -5,14 +5,14 @@ A local question-answering assistant for company policies. Three agents retrieve
 - **Cited answers:** every citation shows its source file and section.
 - **Clarification:** an ambiguous question pauses the workflow and resumes with the user's reply.
 - **Document permissions:** users sign in, and each search covers only the policies that their groups may read.
-- **Policy uploads:** editors add or replace policies while the app is running, and a Celery worker processes them in the background.
+- **Policy uploads:** editors add or replace policies while the app is running, and a Celery worker processes them in the background, with RabbitMQ as the queue.
 - **Bounded execution:** searches, corrections, clarifications, and output repairs all have fixed limits.
 - **Local inference:** runs on Ollama, with no external LLM API key.
 - **Monitoring:** Prometheus metrics, alert rules, a provisioned Grafana dashboard, and OpenTelemetry request traces in Tempo.
 - **HTTP API:** a FastAPI service that limits concurrent questions and refuses extra ones quickly when it is busy.
 - **Caching:** optional Redis cache that answers a repeated question without running the model, and is skipped if Redis is unavailable.
 
-Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, Celery, and Streamlit. See [DESIGN.md](DESIGN.md) for the architecture and design decisions.
+Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, Celery, RabbitMQ, and Streamlit. See [DESIGN.md](DESIGN.md) for the architecture and design decisions.
 
 ## Getting started
 
@@ -67,10 +67,10 @@ Changes to users take effect immediately. Changes to a file in `data/policies/` 
 
 ## Upload policies
 
-Set `POLICY_UPLOADS_ENABLED=true` in `.env`, then start the queue in Docker and a worker in a second terminal:
+Set `POLICY_UPLOADS_ENABLED=true` in `.env`, then start the RabbitMQ queue in Docker and a worker in a second terminal:
 
 ```powershell
-docker compose up -d --wait queue
+docker compose up -d --wait rabbitmq
 .\.venv\Scripts\python.exe scripts/run_worker.py
 ```
 
@@ -86,6 +86,14 @@ Employees may work remotely from another country for up to 20 working days per y
 - The file name becomes the policy name. Uploading the same name again replaces the policy, including one from `data/policies/`.
 - Editors can upload only for groups they belong to, and can replace only policies they can read.
 - Sections can have up to 256 tokens, about 180 words, and files up to 200 KB.
+
+The [RabbitMQ page](http://127.0.0.1:15672) shows the queues, waiting jobs, and connected workers. Sign in with `guest` as the name and password, the defaults of its Docker image. Both ports accept connections only from this computer.
+
+An upload that keeps failing for a technical reason is given up after five attempts, and its job moves to the `documents.failed` queue. After solving the problem, queue these uploads again:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/retry_failed.py
+```
 
 The [design document](DESIGN.md#background-uploads) explains what happens after a crash or an outage.
 
@@ -136,7 +144,7 @@ When too many questions arrive, the API replies with status 503 and a `Retry-Aft
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The tests use a mocked model, so Ollama is not required. Two tests that need Redis are skipped unless `POLICY_TEST_REDIS_URL` is set. [CI](.github/workflows/ci.yml) runs them on pull requests and pushes to `master`, together with lint and monitoring configuration checks.
+The tests use a mocked model, so Ollama is not required. One test needs Redis and one needs RabbitMQ. They are skipped unless `POLICY_TEST_REDIS_URL` and `POLICY_TEST_QUEUE_URL` are set. The RabbitMQ test uses the queues of the address it is given, so use a separate virtual host, not the one of the app. [CI](.github/workflows/ci.yml) runs them on pull requests and pushes to `master`, together with lint and monitoring configuration checks.
 
 ## Evaluation
 
@@ -157,7 +165,7 @@ On the eight held-out questions, an earlier version of the workflow answered 7 c
 
 ## Monitoring
 
-The app can publish metrics for Prometheus and send request traces to Tempo. Both are viewed in Grafana, and all three run in Docker, together with the optional Redis cache. The [monitoring guide](MONITORING.md) explains how to start them, how they work, and what to check on each page.
+The app can publish metrics for Prometheus and send request traces to Tempo. Both are viewed in Grafana, and all three run in Docker, together with the optional Redis cache and the RabbitMQ queue. The [monitoring guide](MONITORING.md) explains how to start them, how they work, and what to check on each page.
 
 ## Project structure
 
@@ -166,7 +174,7 @@ The app can publish metrics for Prometheus and send request traces to Tempo. Bot
 | `app.py`, `src/policy_qa/` | Streamlit app, HTTP API, sign-in, uploads, background worker, agents, workflow graph, retrieval, caching, metrics, and tracing |
 | `data/` | [Synthetic policies](data/README.md) and evaluation questions |
 | `monitoring/` | Prometheus, alert, Tempo, and Grafana configuration |
-| `scripts/` | Worker, user management, data generation, evaluation, monitoring, cache measurement, and load test utilities |
+| `scripts/` | Worker, retry of failed uploads, user management, data generation, evaluation, monitoring, cache measurement, and load test utilities |
 | `load/` | k6 load test script |
 | `tests/` | Automated tests |
 | `results/` | Evaluation results, latency baselines, and example traces |

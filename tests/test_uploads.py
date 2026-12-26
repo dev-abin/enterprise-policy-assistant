@@ -1,6 +1,6 @@
 """Check uploads and the worker, including crashes, repeats, and lost jobs.
 
-Tests using the queue fixture need a real Redis server.
+One test needs a real RabbitMQ server.
 """
 
 import json
@@ -12,6 +12,8 @@ import time
 
 import numpy as np
 import pytest
+from amqp.exceptions import AMQPError
+from celery.exceptions import Reject
 from fastapi.testclient import TestClient
 from kombu.exceptions import OperationalError
 from test_cache import Index
@@ -21,7 +23,7 @@ from policy_qa import api, service, worker
 from policy_qa.auth import Tokens, User
 from policy_qa.config import Settings
 from policy_qa.retrieval import ROOT, InvalidPolicy, embed_policy, load_policies
-from policy_qa.uploads import MAX_BYTES, Uploads, check_upload
+from policy_qa.uploads import MAX_BYTES, Uploads, check_upload, now
 
 EDITOR = User(name="asha", groups=("editors", "hr"))
 BUNDLED = load_policies(ROOT)
@@ -160,7 +162,7 @@ def test_upload_that_always_crashes_is_given_up(uploads):
     entry = uploads.add("remote", policy(), "asha")
     for _ in range(worker.MAX_ATTEMPTS):
         uploads.start(entry.id)
-    assert worker.process(uploads, fake_embed, entry.id) == "failed"
+    assert worker.process(uploads, fake_embed, entry.id) == "abandoned"
     assert "several times" in uploads.sent_by("asha")[0].error
 
 
@@ -173,7 +175,7 @@ def test_temporary_problem_is_retried_and_then_reported(uploads, caplog):
     outcomes = [
         worker.process(uploads, broken, entry.id) for _ in range(worker.MAX_ATTEMPTS)
     ]
-    assert outcomes == ["retried"] * (worker.MAX_ATTEMPTS - 1) + ["failed"]
+    assert outcomes == ["retried"] * (worker.MAX_ATTEMPTS - 1) + ["abandoned"]
     assert "secret" not in uploads.sent_by("asha")[0].error
     assert "secret" not in caplog.text
 
@@ -399,13 +401,69 @@ def test_paused_question_survives_an_unrelated_upload(server, uploads, monkeypat
     assert server.post(url, json=body, headers=signed("maya")).status_code == 200
 
 
-def test_real_worker_processes_new_and_forgotten_uploads(monkeypatch, uploads):
-    url = os.environ.get("POLICY_TEST_REDIS_URL")
+@pytest.mark.parametrize("outcome,requeue", [("retried", True), ("abandoned", False)])
+def test_unsuccessful_job_is_returned_to_the_queue(monkeypatch, outcome, requeue):
+    monkeypatch.setattr(worker, "process", lambda *_: outcome)
+    with pytest.raises(Reject) as error:
+        worker.process_document(1)
+    assert error.value.requeue is requeue
+
+
+@pytest.mark.parametrize("outcome", ["done", "failed", "skipped"])
+def test_finished_job_is_removed_from_the_queue(monkeypatch, outcome):
+    monkeypatch.setattr(worker, "process", lambda *_: outcome)
+    assert worker.process_document(1) is None
+
+
+@pytest.mark.parametrize("problem", [ConnectionResetError, TimeoutError, AMQPError])
+def test_any_connection_problem_is_reported_as_an_outage(monkeypatch, problem):
+    def broken(*_, **__):
+        raise problem
+
+    monkeypatch.setattr(worker.process_document, "apply_async", broken)
+    with pytest.raises(OperationalError):
+        worker.enqueue(1)
+
+
+def test_only_failed_uploads_can_be_reopened(uploads):
+    entry = uploads.add("remote", policy(), "asha")
+    assert not uploads.reopen(entry.id)
+    uploads.start(entry.id)
+    uploads.fail(entry.id, "A technical problem occurred")
+    assert uploads.reopen(entry.id)
+    reopened = uploads.sent_by("asha")[0]
+    assert (reopened.status, reopened.error) == ("waiting", None)
+    assert uploads.start(entry.id)["attempts"] == 1
+    worker.process(uploads, fake_embed, entry.id)
+    assert not uploads.reopen(entry.id)
+
+
+def test_real_worker_and_queue(monkeypatch, uploads):
+    url = os.environ.get("POLICY_TEST_QUEUE_URL")
     if not url:
-        pytest.skip("Set POLICY_TEST_REDIS_URL to run against a Redis server")
+        pytest.skip("Set POLICY_TEST_QUEUE_URL to run against a RabbitMQ server")
     monkeypatch.setattr(worker.app.conf, "broker_url", url)
-    # This upload was recorded, but its job was lost.
-    uploads.add("forgotten", policy(), "asha")
+    # This upload was recorded some time ago, but its job was lost.
+    lost = uploads.add("forgotten", policy(), "asha")
+    uploads._run("UPDATE uploads SET updated_at = ?", (now(3600),))
+    # This one was given up earlier, so its job is a dead letter.
+    given_up = uploads.add("given-up", policy(), "asha")
+    uploads.start(given_up.id)
+    uploads.fail(given_up.id, "A technical problem occurred")
+    with worker.app.connection_for_write() as connection:
+        worker.JOBS(connection.default_channel).declare()
+        dead_letters = worker.DEAD_LETTERS(connection.default_channel)
+        dead_letters.declare()
+        worker.enqueue(given_up.id)
+        jobs = worker.JOBS(connection.default_channel)
+        while (message := jobs.get()) is None:
+            time.sleep(0.05)
+        message.reject()
+        while not dead_letters.queue_declare(passive=True).message_count:
+            time.sleep(0.05)
+    assert worker.retry_dead_letters(uploads) == [given_up.id]
+    assert worker.retry_dead_letters(uploads) == []
+    assert lost.id in uploads.unfinished()
     process = subprocess.Popen(
         [sys.executable, str(ROOT / "scripts/run_worker.py")],
         env={
@@ -428,5 +486,5 @@ def test_real_worker_processes_new_and_forgotten_uploads(monkeypatch, uploads):
     finally:
         process.kill()
         process.wait()
-    assert status(uploads) == ["done", "done"]
+    assert status(uploads) == ["done", "done", "done"]
     assert uploads.published()[0][2].shape == (1, 384)

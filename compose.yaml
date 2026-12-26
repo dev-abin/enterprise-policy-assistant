@@ -51,20 +51,23 @@ services:
       timeout: 3s
       retries: 12
 
-  # Holds jobs, which must not be lost: they are saved to disk and never evicted.
-  queue:
-    image: redis:8.12.2-alpine
+  # Holds jobs for the worker and saves them to disk.
+  rabbitmq:
+    image: rabbitmq:4.4.2-management-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    # The data folder is named after the host, so the name must stay the same.
+    hostname: rabbitmq
     ports:
-      - "127.0.0.1:6380:6379"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     volumes:
-      - queue-data:/data
+      - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 3s
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
       retries: 12
+      start_period: 30s
 
   grafana:
     image: grafana/grafana:13.3.1
@@ -95,5 +98,5 @@ services:
 volumes:
   prometheus-data:
   tempo-data:
-  queue-data:
+  rabbitmq-data:
   grafana-data:

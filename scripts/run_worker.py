@@ -15,6 +15,8 @@ if __name__ == "__main__":
             "worker",
             # One job at a time in this process. Celery's default needs Linux or macOS.
             "--pool=solo",
+            # Without this, a worker reserves as many jobs as there are processor cores.
+            "--concurrency=1",
             "--loglevel=INFO",
             f"--hostname=worker-{os.getpid()}@%h",
             "--without-gossip",

@@ -1027,7 +1027,7 @@
         "type": "prometheus",
         "uid": "policy-prometheus"
       },
-      "description": "Uploaded policies processed since the worker started, whichever process is selected above. failed: the author must correct the file. retried: a temporary problem, which the worker tries again.",
+      "description": "Uploaded policies processed since the worker started, whichever process is selected above. failed: the author must correct the file. retried: a temporary problem, which is tried again. abandoned: given up after repeated technical problems.",
       "gridPos": {
         "x": 0,
         "y": 40,
@@ -1162,6 +1162,68 @@
           "refId": "B",
           "expr": "sum(rate(policy_document_processing_seconds_sum{job=\"policy_worker\"}[5m])) / (sum(rate(policy_document_processing_seconds_count{job=\"policy_worker\"}[5m])) > 0)",
           "legendFormat": "processing",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Jobs in RabbitMQ",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "policy-prometheus"
+      },
+      "description": "waiting: ready for a worker. processing: held by a worker, or paused before the next attempt. dead letters: given up after repeated technical problems, until scripts/retry_failed.py is run.",
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(rabbitmq_detailed_queue_messages_ready{vhost=\"/\",queue=\"documents\"})",
+          "legendFormat": "waiting",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "max(rabbitmq_detailed_queue_messages_unacked{vhost=\"/\",queue=\"documents\"})",
+          "legendFormat": "processing",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        },
+        {
+          "refId": "C",
+          "expr": "max(rabbitmq_detailed_queue_messages_ready{vhost=\"/\",queue=\"documents.failed\"})",
+          "legendFormat": "dead letters",
           "datasource": {
             "type": "prometheus",
             "uid": "policy-prometheus"

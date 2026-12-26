@@ -10,6 +10,10 @@ tests:
         values: '1 0+0x30'
       - series: 'policy_documents_unfinished{job="policy_api"}'
         values: '0 2+0x150'
+      - series: 'rabbitmq_detailed_queue_messages_ready{vhost="/",queue="documents.failed"}'
+        values: '0x6 1+0x100'
+      - series: 'rabbitmq_detailed_queue_messages_ready{vhost="/",queue="documents"}'
+        values: '5+0x100'
     alert_rule_test:
       - eval_time: 1m
         alertname: PolicyWorkflowError
@@ -31,6 +35,16 @@ tests:
               severity: warning
             exp_annotations:
               summary: 'The policy app exporter is unavailable'
+      - eval_time: 20s
+        alertname: PolicyUploadsAbandoned
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: PolicyUploadsAbandoned
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: 'Uploads were given up after repeated technical problems; see the documents.failed queue'
       - eval_time: 10m
         alertname: PolicyUploadsStuck
         exp_alerts: []
