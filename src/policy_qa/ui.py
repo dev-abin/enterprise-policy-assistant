@@ -120,10 +120,10 @@ def upload_panel(user):
 
 def main():
     """Render the policy chat UI and handle questions and clarification replies."""
-    st.set_page_config(page_title="Policy document assistant", layout="wide")
+    st.set_page_config(page_title="Enterprise Policy Assistant", layout="wide")
     ensure_metrics_server()
     ensure_tracing("policy_app")
-    st.title("Policy document assistant")
+    st.title("Enterprise Policy Assistant")
     st.caption(
         "Ask about company policies. The assistant will request clarification when needed."
     )

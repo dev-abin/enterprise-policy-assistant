@@ -19,11 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: python -m pip install ruff==0.17.3
+      - run: python -m pip install "$(grep '^ruff==' requirements.txt)"
       - run: ruff check .
       - run: ruff format --check .
 
@@ -47,15 +47,15 @@ jobs:
       POLICY_TEST_REDIS_URL: redis://127.0.0.1:6379/15
       POLICY_TEST_QUEUE_URL: amqp://guest:guest@127.0.0.1:5672//
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
       - run: python -m pip install -r requirements.txt
       - run: python -m pip check
       # Retrieval tests use the real embedding model, about 79 MB to download.
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .runtime/embeddings/onnx
           key: embeddings-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Validate Compose file
         run: docker compose config --quiet
       - name: Validate dashboard JSON

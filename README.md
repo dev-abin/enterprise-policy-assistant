@@ -1,26 +1,52 @@
 # Enterprise Policy Assistant
 
-A local question-answering assistant for company policies. Three agents retrieve policy evidence, draft an answer, and verify it before it reaches the user. The assistant asks a follow-up question when the answer depends on the user's situation, and declines to answer when the policies do not cover the request.
+[![CI](https://github.com/dev-abin/enterprise-policy-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/dev-abin/enterprise-policy-assistant/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-- **Cited answers:** every citation shows its source file and section.
-- **Clarification:** an ambiguous question pauses the workflow and resumes with the user's reply.
+Ask a question about company policies and get an answer with its source. The assistant asks back when the answer depends on your situation, and says so when no policy covers it. It runs entirely on your own computer.
+
+![The assistant asks which kind of claim is meant, then answers with a citation](docs/screenshot.png)
+
+```mermaid
+flowchart LR
+    Q[Question] --> R[Researcher<br/>finds the policy]
+    R --> W[Writer<br/>drafts an answer]
+    W --> V[Verifier<br/>checks it against the policy]
+    V --> A[Answer with source]
+    R -.->|unclear question| U[Asks the user]
+    U -.-> R
+    V -.->|problem found| W
+```
+
+| | Result | Evidence |
+|---|---|---|
+| Correct answers | 64 and 65 of 80 benchmark questions in two runs, with a local 4B model | [Quality report](results/baselines/2026-12-26-quality/README.md) |
+| Search | 94% of the needed policy sections are in the first three results | [Quality report](results/baselines/2026-12-26-quality/README.md#search) |
+| Overload | With 2.5 times more questions than it can answer, 95% of the accepted ones finish within about 25 seconds, instead of 133 without a limit | [Load test](results/baselines/2026-12-26-load-test/README.md) |
+| Restricted policies | Filtered out before the search, so their text never reaches the model | [Tests](tests/test_permissions.py) |
+
+The most common mistake is an unnecessary question back to the user. The quality report explains this and the other failures.
+
+## Features
+
 - **Document permissions:** users sign in, and each search covers only the policies that their groups may read.
-- **Policy uploads:** editors add or replace policies while the app is running, and a Celery worker processes them in the background, with RabbitMQ as the queue.
-- **Bounded execution:** searches, corrections, clarifications, and output repairs all have fixed limits.
-- **Local inference:** runs on Ollama, with no external LLM API key.
-- **Monitoring:** Prometheus metrics, alert rules, a provisioned Grafana dashboard, and OpenTelemetry request traces in Tempo.
+- **Policy uploads:** editors add or replace policies while the app is running. A Celery worker processes them in the background, with RabbitMQ as the queue.
 - **HTTP API:** a FastAPI service that limits concurrent questions and refuses extra ones quickly when it is busy.
-- **Caching:** optional Redis cache that answers a repeated question without running the model, and is skipped if Redis is unavailable.
+- **Bounded execution:** searches, corrections, clarifications, and output repairs all have fixed limits.
+- **Monitoring:** Prometheus metrics, alert rules, a Grafana dashboard, and OpenTelemetry request traces in Tempo.
+- **Caching:** an optional Redis cache answers a repeated question without running the model.
 
-Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, Celery, RabbitMQ, and Streamlit. See [DESIGN.md](DESIGN.md) for the architecture and design decisions.
+Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, Celery, RabbitMQ, and Streamlit. [DESIGN.md](DESIGN.md) explains the architecture and the reasons for the main decisions.
 
 ## Getting started
 
-Requirements: Python 3.12 and [Ollama](https://ollama.com). Tested with Python 3.12.10 and Ollama 0.40.15 on Windows.
+You need Python 3.12, [Ollama](https://ollama.com), and about 5 GB of disk space. Docker is needed only for uploads, caching, and monitoring. The results above were measured with Python 3.12.10 and Ollama 0.40.15 on Windows, with an 8 GB NVIDIA GPU. The model uses about 4 GB of GPU memory. Its ID in `ollama list` was `d8b0f5e9760c`; a different ID means that the model has been updated since.
 
-With Ollama running, execute these commands from the repository root in PowerShell:
+With Ollama running, on Windows in PowerShell:
 
 ```powershell
+git clone https://github.com/dev-abin/enterprise-policy-assistant.git
+cd enterprise-policy-assistant
 ollama pull qwen3.5:4b
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -29,7 +55,22 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
+On macOS or Linux:
+
+```bash
+git clone https://github.com/dev-abin/enterprise-policy-assistant.git
+cd enterprise-policy-assistant
+ollama pull qwen3.5:4b
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+cp .env.example .env
+.venv/bin/python scripts/manage_users.py demo
+.venv/bin/python -m streamlit run app.py
+```
+
 Open [http://127.0.0.1:8501](http://127.0.0.1:8501) and sign in as one of the demo users, whose passwords are in `.runtime/demo-users.txt`. The first question downloads about 79 MB of embedding weights, which later runs reuse.
+
+The other commands in this guide are written for PowerShell. On macOS or Linux, use `.venv/bin/python` instead of `.\.venv\Scripts\python.exe`.
 
 ### Example questions
 
@@ -156,7 +197,7 @@ The benchmark has 80 questions in everyday words. It scores the search, the veri
 .\.venv\Scripts\python.exe scripts/evaluate.py answers
 ```
 
-These use the tuning half of the questions. Add `--split test` for the held-out half, to confirm an improvement. Currently, 64 to 65 of all 80 answers are correct, and the search finds 93% of the needed policy sections. The [quality report](results/baselines/2026-12-26-quality/README.md) explains the results and the remaining problems.
+These use the tuning half of the questions. Add `--split test` for the held-out half, to confirm an improvement. The [quality report](results/baselines/2026-12-26-quality/README.md) explains the results and the remaining problems.
 
 There are also three smaller sets:
 
@@ -188,6 +229,7 @@ The app can publish metrics for Prometheus and send request traces to Tempo. Bot
 | `monitoring/` | Prometheus, alert, Tempo, and Grafana configuration |
 | `scripts/` | Worker, retry of failed uploads, user management, data generation, evaluation, monitoring, cache measurement, and load test utilities |
 | `load/` | k6 load test script |
+| `docs/` | Screenshot for this page |
 | `tests/` | Automated tests |
 | `results/` | Evaluation results, latency baselines, and example traces |
 
@@ -197,3 +239,7 @@ The app can publish metrics for Prometheus and send request traces to Tempo. Bot
 - User accounts are kept in a local file. There is no lockout after repeated wrong passwords, and connections are not encrypted, so the services listen only on this computer.
 - Uploads must be text files in the format above. PDF and Word files are not supported, and an uploaded policy can be replaced but not deleted.
 - Paused questions are held in memory and do not survive a restart.
+
+## License
+
+The code and the synthetic policies are available under the [MIT License](LICENSE). The model and the embedding model are downloaded separately, and both use the Apache License 2.0.

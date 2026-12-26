@@ -229,7 +229,7 @@ flowchart LR
 | An index in memory for each process | Chroma's index files are not safe to share between processes. A larger collection would need Chroma as a server. |
 | Vectors stored under the policy version | Processing the same upload twice gives the same result, and old and new versions do not mix |
 
-The first version used a second Redis server as the queue. Both were tested by stopping a worker during a job:
+The first version used a second Redis server as the queue. Both were tested by hand, by stopping a worker during a job. The Redis version is no longer in the code:
 
 | | Redis | RabbitMQ |
 |---|---|---|
@@ -254,7 +254,7 @@ Redis was sufficient for this amount of work, and SQLite prevents lost uploads w
 | RabbitMQ restarts | Waiting jobs are saved on disk and continue |
 | Two uploads with the same name | The one sent last is used, even if the other finishes later |
 
-Measured on the development laptop on 26 December 2026:
+Measured once on the development laptop on 26 December 2026. No script in the repository repeats these measurements, but `tests/test_uploads.py` checks the behavior:
 
 | Test | Result |
 |---|---|
