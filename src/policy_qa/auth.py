@@ -86,6 +86,15 @@ class Users:
         account = {"password_hash": hashed, "groups": sorted(set(groups))}
         self._save({**self._load(), name: account})
 
+    def set_groups(self, name, groups):
+        """Change a user's groups and return whether they exist."""
+        accounts = self._load()
+        if name not in accounts:
+            return False
+        accounts[name]["groups"] = sorted(set(groups))
+        self._save(accounts)
+        return True
+
     def remove(self, name):
         """Delete a user and return whether they existed."""
         accounts = self._load()

@@ -3,7 +3,9 @@
 import hashlib
 import re
 import time
+from dataclasses import dataclass
 from pathlib import Path
+from threading import Lock
 
 import chromadb
 from chromadb.config import Settings
@@ -18,83 +20,107 @@ ROOT = Path(__file__).resolve().parents[2]
 EMBEDDING_MODEL = ONNXMiniLM_L6_V2.MODEL_NAME
 
 
-def load_groups(name, raw):
+class InvalidPolicy(ValueError):
+    """A policy that cannot be used. The message tells its author what to correct."""
+
+
+@dataclass(frozen=True)
+class Policy:
+    """One version of a policy, split into sections.
+
+    A change to the text or the groups gives a new version.
+    """
+
+    name: str
+    version: str
+    groups: frozenset[str]
+    sections: tuple[Evidence, ...]
+
+
+def load_groups(name, text):
     """Read which groups may open a policy from the line above its first section."""
-    line = re.search(r"(?m)^Groups:(.*)$", raw.split("\n## ", 1)[0])
+    line = re.search(r"(?m)^Groups:(.*)$", text.split("\n## ", 1)[0])
     groups = {g.strip() for g in line.group(1).split(",") if g.strip()} if line else ()
     if not groups:
-        # Refuse to start: a forgotten line must not make a policy public.
-        raise ValueError(f"{name} needs a line such as 'Groups: {EVERYONE}'")
+        # Refuse the policy: a forgotten line must not make it public.
+        raise InvalidPolicy(
+            f"{name}: add a line such as 'Groups: {EVERYONE}' above the first section"
+        )
     return frozenset(groups)
 
 
-def load_sections(root):
-    """Read the policy sections, each document's groups, and a content fingerprint."""
-    documents, groups = {}, {}
-    content = b""
-    for path in sorted((root / "data/policies").glob("*.txt")):
-        raw = path.read_text(encoding="utf-8")
-        content += path.name.encode() + raw.encode()
-        groups[path.stem] = load_groups(path.name, raw)
-        for section in re.split(r"(?m)^## ", raw)[1:]:
-            heading, body = section.split("\n", 1)
-            section_id, title = heading.split(" | ", 1)
-            chunk_id = f"{path.stem}/{section_id}"
-            documents[chunk_id] = Evidence(
-                chunk_id=chunk_id,
-                document_id=path.stem,
-                section_id=section_id,
-                text=title + "\n" + body.strip(),
+def parse_policy(name, text):
+    """Split a policy into its sections, or explain what is wrong with it."""
+    groups = load_groups(name, text)
+    sections = {}
+    for number, section in enumerate(re.split(r"(?m)^## ", text)[1:], start=1):
+        heading, _, body = section.partition("\n")
+        parts = re.fullmatch(r"([a-z0-9-]+) \| (\S.*)", heading.strip())
+        if not parts or not body.strip():
+            raise InvalidPolicy(
+                f"{name}, section {number}: use a heading such as"
+                " '## travel-deadline | Travel claims', followed by text"
             )
-    if not documents:
+        section_id, title = parts.groups()
+        if section_id in sections:
+            raise InvalidPolicy(f"{name}: two sections are named {section_id}")
+        sections[section_id] = Evidence(
+            chunk_id=f"{name}/{section_id}",
+            document_id=name,
+            section_id=section_id,
+            text=title + "\n" + body.strip(),
+        )
+    if not sections:
+        raise InvalidPolicy(f"{name}: no sections found. Start each one with '## '")
+    version = hashlib.sha256(f"{name}\n{text}".encode()).hexdigest()[:32]
+    return Policy(name, version, groups, tuple(sections.values()))
+
+
+def load_policies(root):
+    """Read the policy files that are part of the project."""
+    policies = {
+        path.stem: parse_policy(path.stem, path.read_text(encoding="utf-8"))
+        for path in sorted((root / "data/policies").glob("*.txt"))
+    }
+    if not policies:
         raise ValueError("No policy sections found. Run scripts/generate_data.py")
-    return documents, groups, hashlib.sha256(content).hexdigest()
+    return policies
 
 
 def load_embedding_model(root):
     """Prepare the CPU embedding model, which downloads on first use."""
-    # Keep downloaded models and index inside the project, not a global cache.
+    # Keep the downloaded model inside the project, not in a global cache.
     ONNXMiniLM_L6_V2.DOWNLOAD_PATH = root / ".runtime/embeddings"
     return ONNXMiniLM_L6_V2(preferred_providers=["CPUExecutionProvider"])
 
 
-def open_index(root, documents, corpus_hash, embedding):
-    """Open the saved index for this corpus, adding the sections if incomplete."""
-    client = chromadb.PersistentClient(
-        path=str(root / ".runtime/chroma"),
-        settings=Settings(anonymized_telemetry=False),
-    )
-    collection = client.get_or_create_collection(
-        "policies-" + corpus_hash[:16],
-        embedding_function=embedding,
-        metadata={"hnsw:space": "cosine"},
-    )
-    if collection.count() != len(documents):
-        docs = list(documents.values())
-        collection.upsert(
-            ids=[d.chunk_id for d in docs],
-            documents=[d.text for d in docs],
-            metadatas=[
-                {"document_id": d.document_id, "section_id": d.section_id} for d in docs
-            ],
-        )
-    return collection
-
-
-def check_section_lengths(documents, embedding):
-    """Reject sections longer than the embedding model can read."""
-    # Tokenizer limits the input to 256. Validate with a non-truncating copy.
+def embed_policy(policy, embedding):
+    """Return one search vector per section. Sections that are too long are refused."""
+    vectors = embedding([section.text for section in policy.sections])
+    # The model reads only the first 256 tokens. Count with a non-truncating copy.
     from tokenizers import Tokenizer
 
     tokenizer = Tokenizer.from_file(
         str(embedding.DOWNLOAD_PATH / "onnx/tokenizer.json")
     )
     tokenizer.no_truncation()
-    for doc in documents.values():
-        if len(tokenizer.encode(doc.text).ids) > 256:
-            raise ValueError(
-                f"Section exceeds MiniLM's 256-token limit: {doc.chunk_id}"
+    for section in policy.sections:
+        if len(tokenizer.encode(section.text).ids) > 256:
+            raise InvalidPolicy(
+                f"{section.chunk_id}: split this section, which is longer than"
+                " 256 tokens (about 180 words)"
             )
+    return vectors
+
+
+class Library:
+    """The current version of every policy. It is replaced as a whole, not changed."""
+
+    def __init__(self, policies):
+        """Fingerprint the policies, so that caches notice any change."""
+        self.policies = policies
+        content = "\n".join(f"{n} {p.version}" for n, p in sorted(policies.items()))
+        self.corpus_hash = hashlib.sha256(content.encode()).hexdigest()
 
 
 class PolicyIndex:
@@ -104,56 +130,97 @@ class PolicyIndex:
     may read, so that no search can forget the permission check.
     """
 
-    def __init__(self, root=ROOT, cache=None):
-        """Load policy sections, prepare their vector index, and check token limits."""
-        self.root = Path(root)
-        self.cache = cache
-        self.documents, self.groups, self.corpus_hash = load_sections(self.root)
-        embedding = load_embedding_model(self.root)
-        self.collection = open_index(
-            self.root, self.documents, self.corpus_hash, embedding
+    def __init__(self, root=ROOT, cache=None, uploads=None):
+        """Index the project's policies, and any uploaded ones."""
+        self.root, self.cache = Path(root), cache
+        self._uploads, self._revision, self._lock = uploads, None, Lock()
+        self.bundled = load_policies(self.root)
+        self._stored = set()
+        self._open()
+        for policy in self.bundled.values():
+            self._store(policy)
+        self.refresh()
+
+    def _open(self):
+        """Create the index in memory, because several processes cannot share a file."""
+        self._embedding = load_embedding_model(self.root)
+        client = chromadb.EphemeralClient(Settings(anonymized_telemetry=False))
+        self.collection = client.get_or_create_collection(
+            "policies",
+            embedding_function=self._embedding,
+            metadata={"hnsw:space": "cosine"},
         )
-        check_section_lengths(self.documents, embedding)
+
+    def _store(self, policy, vectors=None):
+        """Add one version of a policy. Adding it again changes nothing."""
+        if policy.version in self._stored:
+            return
+        if vectors is None:
+            vectors = embed_policy(policy, self._embedding)
+        self.collection.upsert(
+            ids=[f"{policy.version}/{s.section_id}" for s in policy.sections],
+            embeddings=vectors,
+            metadatas=[
+                {"version": policy.version, "chunk_id": s.chunk_id}
+                for s in policy.sections
+            ],
+        )
+        self._stored.add(policy.version)
+
+    def refresh(self):
+        """Load policies that a worker has finished since the last question.
+
+        An uploaded policy replaces the project's policy with the same name. Earlier
+        versions stay in the index for questions that are already running.
+        """
+        revision = self._uploads.revision() if self._uploads else 0
+        if revision == self._revision:
+            return
+        with self._lock:
+            if revision == self._revision:
+                return
+            policies = dict(self.bundled)
+            for name, text, vectors in self._uploads.published() if revision else ():
+                policies[name] = parse_policy(name, text)
+                self._store(policies[name], vectors)
+            self.library = Library(policies)
+            self._revision = revision
 
     def readable_by(self, groups):
-        """Return the policies that a member of these groups may read."""
-        return ReadablePolicies(self, groups)
+        """Return the current policies that a member of these groups may read."""
+        self.refresh()
+        return ReadablePolicies(self, self.library, groups)
 
-    def _search_index(self, query, k, document_ids):
-        """Embed the query and return the closest sections of these documents."""
+    def _search_index(self, query, k, versions):
+        """Embed the query and return the closest sections of these policy versions."""
         result = self.collection.query(
             query_texts=[query],
             n_results=k,
-            where={"document_id": {"$in": document_ids}},
+            where={"version": {"$in": versions}},
+            include=["metadatas"],
         )
-        return result["ids"][0]
+        return [section["chunk_id"] for section in result["metadatas"][0]]
 
 
 class ReadablePolicies:
     """Search only the policies that one user may read.
 
     The agents and the workflow receive this instead of the whole index, so
-    restricted text cannot reach the model or the answer.
+    restricted text cannot reach the model or the answer. It does not change while
+    a question is running, even if a policy is replaced.
     """
 
-    def __init__(self, index, groups):
-        """Keep the sections of documents that share a group with the user."""
+    def __init__(self, index, library, groups):
+        """Keep the policies that share a group with the user."""
         groups = {EVERYONE, *groups}
+        readable = [p for p in library.policies.values() if p.groups & groups]
         self._index = index
-        self.corpus_hash = index.corpus_hash
-        self.document_ids = sorted(
-            name for name, allowed in index.groups.items() if allowed & groups
-        )
-        self.documents = {
-            chunk_id: section
-            for chunk_id, section in index.documents.items()
-            if section.document_id in self.document_ids
-        }
+        self.corpus_hash = library.corpus_hash
+        self.versions = sorted(p.version for p in readable)
+        self.documents = {s.chunk_id: s for p in readable for s in p.sections}
         # Part of every cache key, so results are shared only by users who may
         # read exactly the same documents.
-        self.access = hashlib.sha256("\n".join(self.document_ids).encode()).hexdigest()[
-            :16
-        ]
+        self.access = hashlib.sha256("\n".join(self.versions).encode()).hexdigest()[:16]
 
     def search(self, query: str, k=3):
         """Find the policy sections most similar to the query, using the cache first."""
@@ -175,4 +242,4 @@ class ReadablePolicies:
         return [self.documents[chunk_id].model_dump() for chunk_id in ids]
 
     def _find(self, query, k):
-        return self._index._search_index(query, k, self.document_ids) if k else []
+        return self._index._search_index(query, k, self.versions) if k else []

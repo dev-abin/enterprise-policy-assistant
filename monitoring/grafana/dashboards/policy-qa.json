@@ -2,7 +2,7 @@
   "uid": "policy-qa",
   "title": "Policy QA",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "tags": [
     "observability",
     "policy-qa"
@@ -1012,6 +1012,156 @@
           "refId": "A",
           "expr": "sum(rate(policy_api_wait_seconds_sum{job=\"$job\"}[5m])) / (sum(rate(policy_api_wait_seconds_count{job=\"$job\"}[5m])) > 0)",
           "legendFormat": "wait",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Processed uploads",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "policy-prometheus"
+      },
+      "description": "Uploaded policies processed since the worker started, whichever process is selected above. failed: the author must correct the file. retried: a temporary problem, which the worker tries again.",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (policy_documents_processed_total{job=\"policy_worker\"})",
+          "legendFormat": "{{outcome}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Unfinished uploads",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "policy-prometheus"
+      },
+      "description": "Uploaded policies that are waiting or being processed. A line that stays above 0 usually means that the worker is not running.",
+      "gridPos": {
+        "x": 8,
+        "y": 40,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(policy_documents_unfinished{job=~\"policy_api|policy_worker\"})",
+          "legendFormat": "unfinished",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Average upload times",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "policy-prometheus"
+      },
+      "description": "Average over five minutes. waiting: from the upload until a worker started. processing: splitting the policy and creating its search vectors.",
+      "gridPos": {
+        "x": 16,
+        "y": 40,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(policy_document_wait_seconds_sum{job=\"policy_worker\"}[5m])) / (sum(rate(policy_document_wait_seconds_count{job=\"policy_worker\"}[5m])) > 0)",
+          "legendFormat": "waiting",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(policy_document_processing_seconds_sum{job=\"policy_worker\"}[5m])) / (sum(rate(policy_document_processing_seconds_count{job=\"policy_worker\"}[5m])) > 0)",
+          "legendFormat": "processing",
           "datasource": {
             "type": "prometheus",
             "uid": "policy-prometheus"

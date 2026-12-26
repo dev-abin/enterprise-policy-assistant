@@ -5,13 +5,14 @@ A local question-answering assistant for company policies. Three agents retrieve
 - **Cited answers:** every citation shows its source file and section.
 - **Clarification:** an ambiguous question pauses the workflow and resumes with the user's reply.
 - **Document permissions:** users sign in, and each search covers only the policies that their groups may read.
+- **Policy uploads:** editors add or replace policies while the app is running, and a Celery worker processes them in the background.
 - **Bounded execution:** searches, corrections, clarifications, and output repairs all have fixed limits.
 - **Local inference:** runs on Ollama, with no external LLM API key.
 - **Monitoring:** Prometheus metrics, alert rules, a provisioned Grafana dashboard, and OpenTelemetry request traces in Tempo.
 - **HTTP API:** a FastAPI service that limits concurrent questions and refuses extra ones quickly when it is busy.
 - **Caching:** optional Redis cache that answers a repeated question without running the model, and is skipped if Redis is unavailable.
 
-Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, and Streamlit. See [DESIGN.md](DESIGN.md) for the architecture and design decisions.
+Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, Celery, and Streamlit. See [DESIGN.md](DESIGN.md) for the architecture and design decisions.
 
 ## Getting started
 
@@ -28,7 +29,7 @@ Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Open [http://127.0.0.1:8501](http://127.0.0.1:8501) and sign in as one of the demo users, whose passwords are in `.runtime/demo-users.txt`. The first question downloads about 79 MB of embedding weights and builds the search index; later runs reuse both.
+Open [http://127.0.0.1:8501](http://127.0.0.1:8501) and sign in as one of the demo users, whose passwords are in `.runtime/demo-users.txt`. The first question downloads about 79 MB of embedding weights, which later runs reuse.
 
 ### Example questions
 
@@ -52,16 +53,41 @@ Each policy file starts with the groups that may read it, such as `Groups: hr`. 
 | Demo user | Groups | Can also read |
 |---|---|---|
 | `maya` | `everyone` | |
-| `asha` | `everyone`, `hr` | Compensation |
+| `asha` | `everyone`, `hr`, `editors` | Compensation, and can upload policies |
 | `ravi` | `everyone`, `it` | Administration |
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/manage_users.py add lena --groups hr
+.\.venv\Scripts\python.exe scripts/manage_users.py groups lena hr editors
 .\.venv\Scripts\python.exe scripts/manage_users.py list
 .\.venv\Scripts\python.exe scripts/manage_users.py remove lena
 ```
 
-Changes to users take effect immediately. Changes to a policy file take effect after a restart. The [design document](DESIGN.md#sign-in-and-document-permissions) explains how access is enforced.
+Changes to users take effect immediately. Changes to a file in `data/policies/` take effect after a restart, and uploads do not need one. The [design document](DESIGN.md#sign-in-and-document-permissions) explains how access is enforced.
+
+## Upload policies
+
+Set `POLICY_UPLOADS_ENABLED=true` in `.env`, then start the queue in Docker and a worker in a second terminal:
+
+```powershell
+docker compose up -d --wait queue
+.\.venv\Scripts\python.exe scripts/run_worker.py
+```
+
+Restart the app and sign in as a member of `editors`. The sidebar has an upload form that shows the progress of each file: `waiting`, `processing`, `done`, or `failed` with the reason. A policy is a text file in this format:
+
+```text
+Groups: everyone
+
+## abroad | Remote work from another country
+Employees may work remotely from another country for up to 20 working days per year.
+```
+
+- The file name becomes the policy name. Uploading the same name again replaces the policy, including one from `data/policies/`.
+- Editors can upload only for groups they belong to, and can replace only policies they can read.
+- Sections can have up to 256 tokens, about 180 words, and files up to 200 KB.
+
+The [design document](DESIGN.md#background-uploads) explains what happens after a crash or an outage.
 
 ## HTTP API
 
@@ -91,6 +117,8 @@ Invoke-RestMethod http://127.0.0.1:8080/questions -Method Post -Headers @{ Autho
 | `POST /token` | Exchange a user name and password for a token, valid for 30 minutes by default |
 | `POST /questions` | Ask a question. The reply has a `status`: `answered`, `abstained`, or `needs_clarification`. |
 | `POST /questions/{run_id}/reply` | Answer your own clarification with `{"action": "correct", "text": "..."}`, or send `{"action": "cancel"}`. |
+| `POST /documents` | Upload a policy file. The reply arrives before the file is processed. |
+| `GET /documents` | List your uploads and their progress |
 | `GET /health` | Check that the service is running |
 | `GET /metrics` | Totals for Prometheus |
 
@@ -108,7 +136,7 @@ When too many questions arrive, the API replies with status 503 and a `Retry-Aft
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The tests use a mocked model, so Ollama is not required. The Redis expiry test is skipped unless `POLICY_TEST_REDIS_URL` is set. [CI](.github/workflows/ci.yml) runs them on pull requests and pushes to `master`, together with lint and monitoring configuration checks.
+The tests use a mocked model, so Ollama is not required. Two tests that need Redis are skipped unless `POLICY_TEST_REDIS_URL` is set. [CI](.github/workflows/ci.yml) runs them on pull requests and pushes to `master`, together with lint and monitoring configuration checks.
 
 ## Evaluation
 
@@ -135,10 +163,10 @@ The app can publish metrics for Prometheus and send request traces to Tempo. Bot
 
 | Path | Contents |
 |---|---|
-| `app.py`, `src/policy_qa/` | Streamlit app, HTTP API, sign-in, agents, workflow graph, retrieval, caching, metrics, and tracing |
+| `app.py`, `src/policy_qa/` | Streamlit app, HTTP API, sign-in, uploads, background worker, agents, workflow graph, retrieval, caching, metrics, and tracing |
 | `data/` | [Synthetic policies](data/README.md) and evaluation questions |
 | `monitoring/` | Prometheus, alert, Tempo, and Grafana configuration |
-| `scripts/` | User management, data generation, evaluation, monitoring, cache measurement, and load test utilities |
+| `scripts/` | Worker, user management, data generation, evaluation, monitoring, cache measurement, and load test utilities |
 | `load/` | k6 load test script |
 | `tests/` | Automated tests |
 | `results/` | Evaluation results, latency baselines, and example traces |
@@ -147,4 +175,5 @@ The app can publish metrics for Prometheus and send request traces to Tempo. Bot
 
 - The bundled policies are synthetic, short, and free of conflicting versions.
 - User accounts are kept in a local file. There is no lockout after repeated wrong passwords, and connections are not encrypted, so the services listen only on this computer.
+- Uploads must be text files in the format above. PDF and Word files are not supported, and an uploaded policy can be replaced but not deleted.
 - Paused questions are held in memory and do not survive a restart.

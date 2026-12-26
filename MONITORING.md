@@ -22,7 +22,7 @@ The app keeps working when monitoring is stopped. Traces from that time are lost
 
 ### Why Docker
 
-Prometheus, Tempo, Grafana, and Redis are separate programs, not Python packages, so `requirements.txt` cannot install them. They can run without Docker, but Docker makes the setup simpler:
+Prometheus, Tempo, Grafana, and the two Redis servers are separate programs, not Python packages, so `requirements.txt` cannot install them. They can run without Docker, but Docker makes the setup simpler:
 
 - One command starts them all, with nothing else to install or configure by hand.
 - [compose.yaml](compose.yaml) fixes their versions, so every machine runs the same setup.
@@ -34,7 +34,7 @@ The app and Ollama run directly on the computer, where the Python environment an
 
 | File | Purpose |
 |---|---|
-| `compose.yaml` | Starts Prometheus, Tempo, Grafana, and Redis in Docker |
+| `compose.yaml` | Starts Prometheus, Tempo, Grafana, a Redis cache, and a Redis queue in Docker |
 | `monitoring/prometheus.yml` | Which addresses to read, and how often |
 | `monitoring/alerts.yml` | Alert conditions |
 | `monitoring/tests/alerts.test.yml` | Alert tests, run in CI |
@@ -77,6 +77,7 @@ Restart the app after changing its code. Streamlit reloads edited files while th
 | [Prometheus query](http://127.0.0.1:9090/query) | The result of any query, as a table or graph | A metric has the value you expect |
 | [Prometheus alerts](http://127.0.0.1:9090/alerts) | The state of each alert | Nothing is firing unexpectedly |
 | [API metrics](http://127.0.0.1:8080/metrics) | The same totals for the HTTP API | Open while `serve_api.py` is running |
+| [Worker metrics](http://127.0.0.1:8002/metrics) | Totals for uploaded policies | Open while `run_worker.py` is running |
 | [Grafana dashboard](http://127.0.0.1:3000/d/policy-qa/policy-qa) | All the main numbers and charts together | Start here for a general view |
 | [Request traces](http://127.0.0.1:3000/d/request-traces/request-traces) | The steps of a single question | Find out why one question was slow or failed |
 
@@ -101,8 +102,11 @@ Use the **Process** selector to switch between the app (`policy_app`), the HTTP 
 | Are searches being reused? | Retrieval cache, Average retrieval time | `hit` rises when the agents run and repeat a search. The gap between `hit` and `miss` is the time saved. |
 | Is the API overloaded? | Refused requests, Running and waiting | `queue_full` rising while waiting stays at its limit. The API is protecting itself, but more questions arrive than it can answer. |
 | How long do API users queue? | Average time in the queue | A rising line |
+| Are uploads being processed? | Processed uploads, Unfinished uploads | Unfinished stays above 0 when the worker is not running. `failed` means the author must correct the file. |
+| Are uploads slow? | Average upload times | `waiting` rises when uploads arrive faster than the worker can process them. A second worker helps. |
 | Are questions often unclear? | Clarification pauses | A high number compared with questions asked |
 
+- The three upload panels show the worker, whichever process is selected.
 - The tiles show totals since the process started and reset when it restarts.
 - The charts cover the last five minutes at each point, so they are empty when no question was asked recently.
 - Response time includes reused answers, which take a few milliseconds and lower the percentiles.
@@ -145,6 +149,10 @@ histogram_quantile(0.95, sum by (le) (rate(policy_question_processing_seconds_bu
 | `policy_api_wait_seconds` | Time that accepted API requests waited |
 | `policy_api_rejected_total{reason}` | API requests turned away: `queue_full` or `wait_timeout` |
 | `policy_auth_refused_total{reason}` | Wrong name or password (`password`), or an invalid, expired, or removed user's token (`token`) |
+| `policy_documents_processed_total{outcome}` | Attempts to process an upload: `done`, `failed`, or `retried` |
+| `policy_documents_unfinished` | Uploads waiting or being processed, reported by the worker and the API |
+| `policy_document_wait_seconds` | Time from an upload until a worker started on it |
+| `policy_document_processing_seconds` | Duration of each attempt |
 | `policy_retrieval_duration_seconds{cache}` | Duration of each policy search, by cache outcome: hit, miss, error, or off |
 
 Labels are limited to fixed agent, outcome, cache, and reason names. Questions, user names, document IDs, and run IDs are never used as labels.
@@ -224,6 +232,7 @@ Use them together. Find a slow or failed question on the dashboard, copy its run
 |---|---|
 | `PolicyWorkflowError` | A question failed in the last five minutes |
 | `PolicyAppExporterDown` | The app's metrics endpoint has been unavailable for one minute |
+| `PolicyUploadsStuck` | An upload has been unfinished for ten minutes, for example because no worker is running |
 
 An alert is **inactive** when its condition is false, **pending** while it waits for the required time, and **firing** once that time has passed. `PolicyAppExporterDown` also fires whenever the app is simply not running.
 
@@ -251,14 +260,15 @@ The `policy_cases` target is down whenever no evaluation run is active.
 docker compose down
 ```
 
-Prometheus and Tempo keep three days of data in Docker volumes. Redis keeps the cache in memory only, so stopping it clears the cache. Add `-v` to delete all stored monitoring data.
+Prometheus and Tempo keep three days of data in Docker volumes. The cache is kept in memory only, so stopping it clears the cache. The upload queue is saved to a volume. Add `-v` to delete all of these volumes.
 
 ## Troubleshooting
 
 - **Empty dashboard:** check that the target is up in Prometheus, that the correct process is selected, and that the time range includes recent questions.
 - **No traces:** check that `POLICY_TRACING_ENABLED` is `true`, restart the app, and look for export warnings in its output.
 - **No cache hits:** check that `POLICY_CACHE_ENABLED` is `true` and restart the app. Ask exactly the same question again; a rephrased question is usually a miss. Abstentions and answers that needed a clarification are not stored.
+- **Upload stays at waiting:** start `scripts/run_worker.py`. It also picks up uploads from before it was started.
 - **Outdated or incorrect cached answer:** run `docker compose restart redis` to clear the cache.
-- **Port already in use:** stop the other process using port 8000, 8080, or 8501, or change `POLICY_METRICS_PORT` or `POLICY_API_PORT` and the matching target in `monitoring/prometheus.yml`.
+- **Port already in use:** stop the other process using port 8000, 8002, 8080, or 8501, or change `POLICY_METRICS_PORT`, `POLICY_WORKER_METRICS_PORT`, or `POLICY_API_PORT` and the matching target in `monitoring/prometheus.yml`.
 - **Configuration or dashboard changes not applied:** run `docker compose restart`.
 - **Container problems:** run `docker compose ps` and `docker compose logs --tail=100`.

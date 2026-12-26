@@ -52,7 +52,9 @@ def test_every_policy_section_is_indexed(index):
         for line in path.read_text(encoding="utf-8").splitlines()
         if line.startswith("## ")
     ]
-    assert sorted(index.collection.get()["ids"]) == sorted(headings)
+    versions = [policy.version for policy in index.bundled.values()]
+    stored = index.collection.get(where={"version": {"$in": versions}})
+    assert sorted(m["chunk_id"] for m in stored["metadatas"]) == sorted(headings)
 
 
 def test_result_count_is_limited(policies):

@@ -14,3 +14,10 @@ groups:
           severity: warning
         annotations:
           summary: 'The policy app exporter is unavailable'
+      - alert: PolicyUploadsStuck
+        expr: max(policy_documents_unfinished) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Uploaded policies have been unfinished for ten minutes; check the worker'

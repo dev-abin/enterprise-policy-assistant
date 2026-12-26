@@ -13,7 +13,7 @@ from policy_qa import cache as cache_module
 from policy_qa import metrics
 from policy_qa.cache import Cache, open_cache
 from policy_qa.config import Settings
-from policy_qa.retrieval import ROOT, PolicyIndex, load_sections
+from policy_qa.retrieval import ROOT, PolicyIndex
 
 QUERY = "secret travel question"
 
@@ -36,14 +36,15 @@ class FakeRedis:
 class Index(PolicyIndex):
     """Replace the vector search with a counted, fixed result."""
 
-    def __init__(self, root, cache=None):
-        self.documents, self.groups, self.corpus_hash = load_sections(root)
-        self.cache, self.searches = cache, 0
+    def _open(self):
+        self.searches, self.versions = 0, {}
 
-    def _search_index(self, query, k, document_ids):
+    def _store(self, policy, vectors=None):
+        self.versions[policy.version] = [s.chunk_id for s in policy.sections]
+
+    def _search_index(self, query, k, versions):
         self.searches += 1
-        readable = [c for c in self.documents if c.split("/")[0] in document_ids]
-        return readable[:k]
+        return [c for version in versions for c in self.versions[version]][:k]
 
     def search(self, query, k=3):
         return self.readable_by([]).search(query, k)

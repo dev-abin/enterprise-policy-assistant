@@ -51,6 +51,21 @@ services:
       timeout: 3s
       retries: 12
 
+  # Holds jobs, which must not be lost: they are saved to disk and never evicted.
+  queue:
+    image: redis:8.12.2-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - queue-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   grafana:
     image: grafana/grafana:13.3.1
     restart: unless-stopped
@@ -80,4 +95,5 @@ services:
 volumes:
   prometheus-data:
   tempo-data:
+  queue-data:
   grafana-data:

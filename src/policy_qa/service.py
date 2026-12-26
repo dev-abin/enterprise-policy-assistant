@@ -7,7 +7,7 @@ from pydantic import ValidationError
 
 from . import metrics, telemetry
 from .agents import Agents
-from .cache import answer_key
+from .cache import GENERATION_SETTINGS, answer_key
 from .graph import build_graph
 from .limits import (
     GRAPH_STEP_LIMIT,
@@ -58,7 +58,8 @@ class Run:
                 "prompt_version": PROMPT_VERSION,
                 "context_tokens": llm.settings.context_tokens,
                 "model_settings": llm.settings.model_dump(
-                    exclude={"host", "redis_url", "auth_secret", "users_file"}
+                    include=GENERATION_SETTINGS
+                    | {"model", "keep_alive", "timeout_seconds"}
                 ),
                 "limits": {
                     "searches": MAX_SEARCHES,
@@ -86,6 +87,16 @@ class Run:
             "gen_ai.request.model": llm.model,
         }
         self._previous_span = None
+
+    def may_continue(self, user, policies):
+        """Check that nothing has changed for this user since the question paused.
+
+        The run still searches the policies it started with, so it must end when the
+        user's groups change, or when one of those policies is replaced.
+        """
+        return self.user == user and set(self._policies.versions) <= set(
+            policies.versions
+        )
 
     def start(self, question):
         """Validate the question and start the graph with an empty evidence state."""

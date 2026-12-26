@@ -2,15 +2,18 @@ import logging
 from html import escape
 
 import streamlit as st
+from kombu.exceptions import OperationalError
 
 from .auth import Users
 from .cache import open_cache
 from .config import load_settings
 from .llm import Ollama
 from .metrics import ensure_metrics_server
-from .retrieval import PolicyIndex
+from .retrieval import ROOT, InvalidPolicy, PolicyIndex, load_policies
 from .service import Run
 from .telemetry import ensure_tracing
+from .uploads import EDITORS, check_upload, open_uploads
+from .worker import enqueue
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +69,55 @@ def signed_in_user():
     return None
 
 
+def send_upload(user, file, uploads):
+    """Queue a policy file, or show why it was not accepted."""
+    try:
+        name, text = check_upload(
+            user, file.name, file.getvalue(), load_policies(ROOT), uploads
+        )
+    except (InvalidPolicy, PermissionError) as error:
+        st.error(str(error))
+        return
+    entry = uploads.add(name, text, user.name)
+    try:
+        enqueue(entry.id)
+    except OperationalError:
+        uploads.remove(entry.id)
+        st.error("The policy could not be queued. Please try again shortly.")
+
+
+def show_uploads(user, uploads):
+    """List the user's latest uploads, checking again while any is unfinished."""
+    entries = uploads.sent_by(user.name)[:5]
+    unfinished = any(e.status in ("waiting", "processing") for e in entries)
+
+    @st.fragment(run_every=2 if unfinished else None)
+    def progress():
+        current = uploads.sent_by(user.name)[:5]
+        for entry in current:
+            st.text(f"{entry.name}: {entry.status}")
+            if entry.error:
+                st.text(entry.error)
+        if unfinished and all(e.status in ("done", "failed") for e in current):
+            # Run the whole page once more, which also stops the repeated checks.
+            st.rerun()
+
+    progress()
+
+
+def upload_panel(user):
+    """Let editors upload policies and follow their progress."""
+    uploads = open_uploads()
+    if uploads is None or EDITORS not in user.groups:
+        return
+    st.divider()
+    with st.form("upload", clear_on_submit=True):
+        file = st.file_uploader("Upload a policy", type=["txt", "md"])
+        if st.form_submit_button("Upload") and file:
+            send_upload(user, file, uploads)
+    show_uploads(user, uploads)
+
+
 def main():
     """Render the policy chat UI and handle questions and clarification replies."""
     st.set_page_config(page_title="Policy document assistant", layout="wide")
@@ -82,6 +134,7 @@ def main():
         st.write(f"Signed in as **{escape(user.name)}**")
         st.caption("Groups: " + ", ".join(["everyone", *user.groups]))
         st.button("Sign out", on_click=sign_out)
+        upload_panel(user)
     for key, default in (
         ("messages", []),
         ("run", None),
@@ -92,8 +145,10 @@ def main():
         if key not in st.session_state:
             st.session_state[key] = default
     run = st.session_state.run
-    if run and run.user != user:
-        # The user's groups have changed since they asked this question.
+    if run and not run.may_continue(
+        user, st.session_state.index.readable_by(user.groups)
+    ):
+        # The user's groups or a policy have changed since they asked this question.
         run = st.session_state.run = None
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
@@ -143,7 +198,9 @@ def main():
             else:
                 if st.session_state.index is None:
                     st.session_state.cache = open_cache()
-                    st.session_state.index = PolicyIndex(cache=st.session_state.cache)
+                    st.session_state.index = PolicyIndex(
+                        cache=st.session_state.cache, uploads=open_uploads()
+                    )
                 if st.session_state.llm is None:
                     st.session_state.llm = Ollama()
                 run = Run(

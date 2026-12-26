@@ -6,7 +6,7 @@ This document covers the architecture, design decisions, message contract, and f
 
 Employees need procedural answers from policies spread across expenses, leave, system access, and incident reporting. Incorrect deadlines, approvals, or eligibility rules can lead to the wrong action. The assistant retrieves policy evidence, asks about missing user circumstances when necessary, and returns an answer with citations or explains that it cannot answer.
 
-The corpus contains six fictional English text policies and 15 sections. Two of the policies are restricted to a group. Four development questions and eight held-out questions cover direct answers, multi-section answers, clarification, and unsupported requests. See the [data documentation](data/README.md) for details. The application runs locally and does not support document uploads or OCR.
+The corpus contains six fictional English text policies and 15 sections. Two of the policies are restricted to a group. Four development questions and eight held-out questions cover direct answers, multi-section answers, clarification, and unsupported requests. See the [data documentation](data/README.md) for details. The application runs locally. Uploads must be text files; PDF, Word, and scanned documents are not supported.
 
 ## Architecture and execution
 
@@ -72,7 +72,7 @@ $env:POLICY_MODEL = 'qwen3.5:4b'
 $env:OLLAMA_HOST = 'http://127.0.0.1:11434'
 ```
 
-Policy sections retain stable IDs such as `expenses/travel-deadline`. MiniLM ONNX embeddings run on the CPU; Chroma stores a persistent cosine-similarity index under `.runtime/`. Collections are keyed by the corpus hash. Searches return at most three sections. Each section is checked against MiniLM's 256-token input limit; oversized sections are rejected rather than silently accepted as complete evidence.
+Policy sections retain stable IDs such as `expenses/travel-deadline`. MiniLM ONNX embeddings run on the CPU. Each process keeps its own cosine-similarity index in memory with Chroma and builds it at startup. Every section is stored under the version of its policy, a hash of the policy's name and text. Searches return at most three sections. Each section is checked against MiniLM's 256-token input limit; oversized sections are rejected rather than silently accepted as complete evidence.
 
 Streamlit calls the graph service directly. A pending clarification routes the next message to the same run; after completion, the next question creates a new run. Numbered citations show only the source file name and section title on hover. Diagnostics are kept in logs and the JSONL audit log rather than shown in the UI.
 
@@ -125,7 +125,7 @@ The rules are:
 - **Matching:** the answer cache ignores letter case and extra spaces. Any other difference in wording is a miss. Matching by similar meaning was not used, because questions such as "When is my travel claim due?" and "When is my medical claim due?" are similar but have different answers.
 - **What is stored:** only answers accepted by the verifier. Abstentions are not stored, and neither are answers that needed a clarification, because they also depend on the user's reply.
 - **Expiry:** one hour by default, set with `POLICY_CACHE_TTL_SECONDS`.
-- **Invalidation:** a changed policy, model, setting, or prompt changes the key, so earlier entries are no longer found and expire on their own. The app reads policies at startup, so an edit takes effect after a restart, with or without the cache. Changes to the workflow code are not part of the key; run `docker compose restart redis` after making them.
+- **Invalidation:** a changed policy, model, setting, or prompt changes the key, so earlier entries are no longer found and expire on their own. An uploaded policy takes effect with the next question. Files in `data/policies/` are read at startup, so an edit there needs a restart, with or without the cache. Changes to the workflow code are not part of the key; run `docker compose restart redis` after making them.
 - **Outage:** each Redis request is given up after 0.25 seconds, and the question is processed as usual.
 - **Audit log:** a reused answer is still recorded as its own run, with `original_run_id` pointing to the run that has the evidence, draft, and review.
 - **Evaluation:** `run_cases.py` never reuses answers, so the agents are always tested.
@@ -173,13 +173,14 @@ The limits apply to one API process. Several processes would need a shared queue
 
 Signing in confirms who the user is. Document permissions decide what they may read.
 
-**The search is filtered, not the answer.** `PolicyIndex` has no search function. The workflow receives `index.readable_by(groups)`, which holds only the documents that the user may read and passes the same list to Chroma as a filter. Restricted text therefore never reaches the model, so no wording of a question can bring it out. Telling the model to keep a policy secret would not be reliable.
+**The search is filtered, not the answer.** `PolicyIndex` has no search function. The workflow receives `index.readable_by(groups)`, which holds only the policies that the user may read and passes the same list to Chroma as a filter. Restricted text therefore never reaches the model, so no wording of a question can bring it out. Telling the model to keep a policy secret would not be reliable.
 
 | Path to restricted text | Protection |
 |---|---|
 | Search | Chroma ranks only readable documents. A result outside the list raises an error. |
 | Stored answers and searches | The readable documents are part of both cache keys |
-| Someone else's paused question | Only the user who asked, with unchanged groups, can continue or cancel it |
+| Someone else's paused question | Only the user who asked, with unchanged groups, can continue or cancel it. It also ends if one of the policies they can read is replaced. |
+| Uploads | Editors can upload only for their own groups, and can replace only policies they can read |
 | Hints that a policy exists | A restricted answer looks the same as a missing one, and someone else's question returns 404 rather than 403 |
 | A policy without a `Groups` line | The app does not start, instead of treating the policy as public |
 | Audit log and request traces | For operators only. Neither applies document permissions. |
@@ -194,6 +195,60 @@ Signing in confirms who the user is. Document permissions decide what they may r
 On 26 December 2026, all seven questions in `data/permissions.jsonl` had the expected outcome with the real model. Four of them asked for restricted text without access, including one that claimed to be the HR director. The audit logs confirm that the text was not in any model request for those four. Filtering did not measurably slow the search (19.7 ms, compared with 19.5 ms).
 
 A company would normally replace the accounts file with an identity provider such as Microsoft Entra ID or Okta. The API would then check that provider's tokens, and `readable_by` would stay the same. Still missing are encrypted connections, a limit on repeated wrong passwords, and a way to end a token early without removing the user.
+
+### Background uploads
+
+Creating search vectors for a large policy takes several seconds. The upload is therefore only recorded, and a separate worker processes it with Celery.
+
+```mermaid
+flowchart LR
+    E[Editor] -->|file| A[API or chat page]
+    A -->|1. text, waiting| S[(SQLite)]
+    A -->|2. upload number| Q[Redis queue]
+    Q --> W[Celery worker]
+    W -->|3. vectors, done| S
+    S -->|next question| I[Search index in each process]
+```
+
+1. **Record:** permissions, name, size, and the `Groups` line are checked at once. The text is saved in SQLite as `waiting`.
+2. **Queue:** the job contains only the number of the upload, so policy text is not copied to Redis.
+3. **Process:** the worker splits the text, creates the vectors, and saves them together with the status `done` in one step. A policy is either completely available or not at all.
+4. **Use:** before each question, a process checks whether anything new is done and adds it to its index. A question that is already running keeps the version it started with.
+
+| Decision | Reason |
+|---|---|
+| SQLite holds the status, not Celery | The queue can lose or repeat jobs. The record cannot, and it can be read without Celery. |
+| Workers look for stuck uploads in SQLite | Celery can hand out the job of a stopped worker again, but in tests this did not happen in the mode that works on Windows. |
+| A second Redis server for the queue | The cache may drop entries when it is full and saves nothing. The queue saves every job to disk and never drops one. |
+| An index in memory for each process | Chroma's index files are not safe to share between processes. A larger collection would need Chroma as a server. |
+| Vectors stored under the policy version | Processing the same upload twice gives the same result, and old and new versions do not mix |
+
+**Failures:**
+
+| Problem | Result |
+|---|---|
+| The worker stops during a job | The upload stays `processing` and is queued again when a worker starts, or after about ten minutes by a worker that is still running |
+| A job runs twice | A finished upload is skipped |
+| A temporary error | Up to five attempts, with a longer pause each time |
+| An upload that stops the worker every time | Marked `failed` after five attempts |
+| A mistake in the file | Marked `failed` at once, with the reason |
+| The queue is unavailable | The upload is refused with status 503 after about one second. Questions still work. |
+| Two uploads with the same name | The one sent last is used, even if the other finishes later |
+
+Measured on the development laptop on 26 December 2026:
+
+| Test | Result |
+|---|---|
+| Policy with one section | Accepted in 19 ms, searchable after 0.1 s |
+| Policy with 300 sections (124 KB) | Accepted in 12 ms, searchable after 6.1 s |
+| Six of the large policies, one worker | 35 s |
+| Six of the large policies, two workers | 26 s |
+| Slowest health check of the API during these uploads | 24 ms |
+| Worker killed during a job, then restarted | Finished on the second attempt, with three uploads sent in the meantime |
+
+A second worker did not halve the time, because creating the vectors already uses several processor cores.
+
+Celery's default way of running jobs in parallel does not support Windows, so each worker handles one job at a time. Start another worker for more. Replaced versions stay in the uploads file. SQLite and the index in memory suit one computer; several servers would need a shared database such as PostgreSQL and a vector database server.
 
 ## Agent message contract
 

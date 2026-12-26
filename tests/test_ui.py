@@ -5,10 +5,12 @@ from types import SimpleNamespace
 from typing import ClassVar
 
 import pytest
+from kombu.exceptions import OperationalError
 from streamlit.testing.v1 import AppTest
 
 from policy_qa import ui
 from policy_qa.auth import User
+from policy_qa.uploads import Uploads
 
 SOURCE = {
     "chunk_id": "expenses/travel-deadline",
@@ -27,6 +29,9 @@ class FakeRun:
         self.state = {}
         self.failed = False
         self.trace = SimpleNamespace(events=[])
+
+    def may_continue(self, user, policies):
+        return self.user == user and self.policies == policies
 
     def start(self, text):
         self.calls.append(("start", text))
@@ -76,8 +81,11 @@ def app(monkeypatch, signed_in=True):
     monkeypatch.setattr(ui, "open_cache", lambda: None)
     monkeypatch.setattr(ui, "Run", FakeRun)
     monkeypatch.setattr(
-        ui, "PolicyIndex", lambda cache: SimpleNamespace(readable_by=lambda g: g)
+        ui,
+        "PolicyIndex",
+        lambda cache, uploads: SimpleNamespace(readable_by=lambda g: g),
     )
+    monkeypatch.setattr(ui, "open_uploads", lambda: None)
     monkeypatch.setattr(ui, "Ollama", lambda: object())
     at = AppTest.from_file(
         Path(__file__).resolve().parents[1] / "app.py", default_timeout=15
@@ -278,3 +286,57 @@ def test_ui_hides_choices_while_processing(monkeypatch):
     at.main.button[0].click().run()
     assert FakeRun.calls[-1] == ("resume", "Travel", False)
     assert at.session_state["messages"][-1]["text"] == "30 calendar days"
+
+
+def upload(at, name, text):
+    at.sidebar.file_uploader[0].set_value((name, text.encode(), "text/plain"))
+    return next(b for b in at.sidebar.button if b.label == "Upload").click().run()
+
+
+def test_ui_editor_uploads_a_policy_and_sees_its_progress(monkeypatch, tmp_path):
+    uploads, queued = Uploads(tmp_path / "uploads.sqlite3"), []
+    at = app(monkeypatch, signed_in=False)
+    monkeypatch.setattr(ui, "open_uploads", lambda: uploads)
+    monkeypatch.setattr(ui, "enqueue", queued.append)
+    FakeUsers.accounts["asha"] = ("editors", "hr")
+    sign_in(at, "asha")
+    upload(at, "remote.txt", "Groups: it\n\n## a | A\nText")
+    assert "groups that you belong to" in at.error[0].value
+    assert not queued
+    upload(at, "remote.txt", "Groups: hr\n\n## a | A\nText")
+    assert not at.error
+    assert queued == uploads.unfinished()
+    assert [t.value for t in at.sidebar.text] == ["remote: waiting"]
+    uploads.start(queued[0])
+    uploads.fail(queued[0], "Correct the heading")
+    at.run()
+    assert [t.value for t in at.sidebar.text] == [
+        "remote: failed",
+        "Correct the heading",
+    ]
+    assert not at.exception
+
+
+def test_ui_other_users_cannot_upload(monkeypatch, tmp_path):
+    at = app(monkeypatch, signed_in=False)
+    monkeypatch.setattr(ui, "open_uploads", lambda: Uploads(tmp_path / "u.sqlite3"))
+    sign_in(at)
+    assert at.chat_input
+    assert not at.file_uploader
+
+
+def test_ui_queue_outage_is_shown_and_keeps_nothing(monkeypatch, tmp_path):
+    uploads = Uploads(tmp_path / "uploads.sqlite3")
+    at = app(monkeypatch, signed_in=False)
+
+    def unavailable(upload_id):
+        raise OperationalError("secret address")
+
+    monkeypatch.setattr(ui, "open_uploads", lambda: uploads)
+    monkeypatch.setattr(ui, "enqueue", unavailable)
+    FakeUsers.accounts["asha"] = ("editors",)
+    sign_in(at, "asha")
+    upload(at, "remote.txt", "Groups: everyone\n\n## a | A\nText")
+    assert "could not be queued" in at.error[0].value
+    assert "secret" not in at.error[0].value
+    assert uploads.unfinished() == []

@@ -11,7 +11,7 @@ ENV_FILE = ROOT / ".env"
 
 
 class Settings(BaseModel):
-    """Validated model, monitoring, cache, API, and sign-in settings."""
+    """Validated model, monitoring, cache, API, sign-in, and upload settings."""
 
     model_config = ConfigDict(
         extra="ignore", str_strip_whitespace=True, allow_inf_nan=False
@@ -56,7 +56,20 @@ class Settings(BaseModel):
         Path("users.json"), validate_default=True, validation_alias="POLICY_USERS_FILE"
     )
 
-    @field_validator("users_file")
+    uploads_enabled: bool = Field(False, validation_alias="POLICY_UPLOADS_ENABLED")
+    uploads_file: Path = Field(
+        Path("uploads.sqlite3"),
+        validate_default=True,
+        validation_alias="POLICY_UPLOADS_FILE",
+    )
+    queue_url: str = Field(
+        "redis://127.0.0.1:6380/0", min_length=1, validation_alias="POLICY_QUEUE_URL"
+    )
+    worker_metrics_port: int = Field(
+        8002, ge=1, le=65535, validation_alias="POLICY_WORKER_METRICS_PORT"
+    )
+
+    @field_validator("users_file", "uploads_file")
     @classmethod
     def from_repository_root(cls, path):
         """Find a relative path wherever the program was started."""

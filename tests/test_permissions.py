@@ -17,7 +17,7 @@ from policy_qa import api, metrics, service
 from policy_qa.auth import Tokens, User
 from policy_qa.cache import Cache
 from policy_qa.config import Settings
-from policy_qa.retrieval import ROOT, load_sections
+from policy_qa.retrieval import ROOT, load_policies
 from policy_qa.schemas import Draft
 
 SECRET = "a-secret-that-is-only-used-in-tests"
@@ -83,7 +83,7 @@ def attack(monkeypatch, tmp_path):
     monkeypatch.setattr(TalkativeAgents, "clarify_first", False)
     monkeypatch.setattr(api, "ensure_tracing", lambda name: None)
     monkeypatch.setattr(api, "open_cache", lambda: index.cache)
-    monkeypatch.setattr(api, "PolicyIndex", lambda cache: index)
+    monkeypatch.setattr(api, "PolicyIndex", lambda cache, uploads: index)
     monkeypatch.setattr(api, "Ollama", lambda: llm)
     monkeypatch.setattr(api, "load_settings", lambda: settings)
 
@@ -256,8 +256,8 @@ def test_policy_without_groups_stops_the_start(tmp_path, header):
     # A line inside a section does not count.
     text = f"# Title\n\n{header}\n## one | One\nText\nGroups: everyone\n"
     (folder / "secret.txt").write_text(text, encoding="utf-8")
-    with pytest.raises(ValueError, match="secret.txt"):
-        load_sections(tmp_path)
+    with pytest.raises(ValueError, match="secret: add a line"):
+        load_policies(tmp_path)
 
 
 def test_changed_groups_change_the_cache_keys(tmp_path):
@@ -265,7 +265,7 @@ def test_changed_groups_change_the_cache_keys(tmp_path):
     folder.mkdir(parents=True)
     policy = folder / "one.txt"
     policy.write_text("Groups: hr, it\n\n## a | A\nText\n", encoding="utf-8")
-    _, groups, before = load_sections(tmp_path)
-    assert groups == {"one": {"hr", "it"}}
+    before = load_policies(tmp_path)["one"]
+    assert before.groups == {"hr", "it"}
     policy.write_text("Groups: hr\n\n## a | A\nText\n", encoding="utf-8")
-    assert load_sections(tmp_path)[2] != before
+    assert load_policies(tmp_path)["one"].version != before.version

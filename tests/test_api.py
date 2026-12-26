@@ -50,6 +50,7 @@ def server(monkeypatch, tmp_path):
     policies = SimpleNamespace(
         corpus_hash="policies",
         access="everyone",
+        versions=["one"],
         documents={e["chunk_id"]: Evidence(**e) for e in EVIDENCE},
     )
     index = SimpleNamespace(readable_by=lambda groups: policies)
@@ -59,7 +60,8 @@ def server(monkeypatch, tmp_path):
     monkeypatch.setattr(service, "ROOT", tmp_path)
     monkeypatch.setattr(service, "Agents", lambda *args: agents)
     monkeypatch.setattr(api, "ensure_tracing", lambda name: None)
-    monkeypatch.setattr(api, "PolicyIndex", lambda cache: index)
+    monkeypatch.setattr(api, "PolicyIndex", lambda cache, uploads: index)
+    monkeypatch.setattr(api, "open_uploads", lambda: None)
     monkeypatch.setattr(api, "Ollama", lambda: llm)
 
     accounts = {"POLICY_AUTH_SECRET": SECRET, "POLICY_USERS_FILE": users}

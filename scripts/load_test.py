@@ -55,6 +55,7 @@ def start_api(settings, active, folder):
         "POLICY_USERS_FILE": str(users_file),
         "POLICY_AUTH_SECRET": secrets.token_urlsafe(32),
         "POLICY_TOKEN_MINUTES": "120",
+        "POLICY_UPLOADS_ENABLED": "false",
     }
     if settings.get("POLICY_CACHE_ENABLED") == "true":
         # Answers from an earlier run would make the cache look better than it is.

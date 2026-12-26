@@ -91,6 +91,28 @@ AUTH_REFUSED = Counter(
     ["reason"],
     registry=REGISTRY,
 )
+DOCUMENTS = Counter(
+    "policy_documents_processed",
+    "Attempts to process an uploaded policy",
+    ["outcome"],
+    registry=REGISTRY,
+)
+DOCUMENT_WAIT = Histogram(
+    "policy_document_wait_seconds",
+    "Time from an upload until a worker first started on it",
+    buckets=BUCKETS,
+    registry=REGISTRY,
+)
+DOCUMENT_DURATION = Histogram(
+    "policy_document_processing_seconds",
+    "Duration of each attempt to process an uploaded policy",
+    registry=REGISTRY,
+)
+DOCUMENTS_UNFINISHED = Gauge(
+    "policy_documents_unfinished",
+    "Uploaded policies that are waiting or being processed",
+    registry=REGISTRY,
+)
 REPAIRS = Counter(
     "policy_output_repairs",
     "Additional model attempts scheduled after invalid output",
@@ -114,6 +136,8 @@ for outcome in ("hit", "miss", "error"):
 for reason in ("queue_full", "wait_timeout"):
     API_REJECTED.labels(reason)
 
+for outcome in ("done", "failed", "retried"):
+    DOCUMENTS.labels(outcome)
 for reason in ("password", "token"):
     AUTH_REFUSED.labels(reason)
 

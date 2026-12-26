@@ -2,6 +2,7 @@
 .env
 /users.json
 /users.tmp
+/uploads.sqlite3*
 __pycache__/
 .pytest_cache/
 .ruff_cache/

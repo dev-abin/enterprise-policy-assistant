@@ -4,10 +4,11 @@ from collections import OrderedDict
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from kombu.exceptions import OperationalError
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, StringConstraints
 
@@ -17,10 +18,12 @@ from .cache import answer_key, open_cache
 from .config import load_settings
 from .limiter import Limiter, Overloaded
 from .llm import Ollama
-from .retrieval import PolicyIndex
+from .retrieval import InvalidPolicy, PolicyIndex
 from .schemas import Clarification, Evidence, HumanReply
 from .service import Run
 from .telemetry import ensure_tracing
+from .uploads import MAX_BYTES, Upload, check_upload, open_uploads
+from .worker import enqueue
 
 RETRY_AFTER_SECONDS = 10
 # Paused questions are kept in memory, so the oldest are dropped beyond this number.
@@ -63,13 +66,20 @@ async def lifespan(app):
     app.state.users = Users(settings.users_file)
     ensure_tracing("policy_api")
     app.state.cache = open_cache()
-    app.state.index = PolicyIndex(cache=app.state.cache)
+    app.state.uploads = open_uploads()
+    app.state.index = PolicyIndex(cache=app.state.cache, uploads=app.state.uploads)
+    if app.state.uploads:
+        # The worker reports this too, but not while it is stopped.
+        metrics.DOCUMENTS_UNFINISHED.set_function(
+            lambda: len(app.state.uploads.unfinished())
+        )
     app.state.llm = Ollama()
     app.state.limiter = Limiter(
         settings.api_max_active, settings.api_max_waiting, settings.api_wait_seconds
     )
     app.state.paused = OrderedDict()
     yield
+    metrics.DOCUMENTS_UNFINISHED.set_function(lambda: 0)
 
 
 app = FastAPI(title="Enterprise Policy Assistant", lifespan=lifespan)
@@ -153,7 +163,7 @@ def sign_in(
 async def ask(body: Question, user: SignedIn, request: Request) -> Result:
     """Answer a question from the policies this user may read, or ask for a detail."""
     state = request.app.state
-    policies = state.index.readable_by(user.groups)
+    policies = await run_in_threadpool(state.index.readable_by, user.groups)
 
     def is_cached():
         key = answer_key(
@@ -186,10 +196,10 @@ async def reply(
 ) -> Result:
     """Continue a paused question with the missing detail, or cancel it."""
     state = request.app.state
+    policies = await run_in_threadpool(state.index.readable_by, user.groups)
     run = state.paused.get(run_id)
-    # Someone else's question gets the same reply as one that does not exist. A
-    # question asked before the user's groups changed cannot be continued either.
-    if run is None or run.user != user:
+    # Someone else's question gets the same reply as one that does not exist.
+    if run is None or not run.may_continue(user, policies):
         raise HTTPException(404, "No question with this ID is waiting for a reply")
     # Taking the run out of the list stops a second reply from using it as well.
     del state.paused[run_id]
@@ -204,6 +214,54 @@ async def reply(
         state.paused[run_id] = run
         raise
     return finish(state, run)
+
+
+def enabled_uploads(request: Request):
+    """Return the uploads, or refuse the request if they are turned off."""
+    if request.app.state.uploads is None:
+        raise HTTPException(404, "Uploads are turned off")
+    return request.app.state.uploads
+
+
+@app.post(
+    "/documents",
+    status_code=202,
+    responses={
+        401: {"description": "Not signed in"},
+        403: {"description": "Not allowed to upload this policy"},
+        503: {"description": "The queue is unavailable"},
+    },
+)
+def upload(file: UploadFile, user: SignedIn, request: Request) -> Upload:
+    """Accept a policy file and process it in the background."""
+    uploads = enabled_uploads(request)
+    try:
+        name, text = check_upload(
+            user,
+            file.filename,
+            file.file.read(MAX_BYTES + 1),
+            request.app.state.index.bundled,
+            uploads,
+        )
+    except PermissionError as error:
+        raise HTTPException(403, str(error)) from None
+    except InvalidPolicy as error:
+        raise HTTPException(422, str(error)) from None
+    entry = uploads.add(name, text, user.name)
+    try:
+        enqueue(entry.id)
+    except OperationalError:
+        uploads.remove(entry.id)
+        raise HTTPException(
+            503, "The policy could not be queued. Please try again shortly."
+        ) from None
+    return entry
+
+
+@app.get("/documents", responses={401: {"description": "Not signed in"}})
+def list_uploads(user: SignedIn, request: Request) -> list[Upload]:
+    """List your latest uploads and their progress."""
+    return enabled_uploads(request).sent_by(user.name)
 
 
 @app.get("/health")
