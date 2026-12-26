@@ -1,5 +1,7 @@
 # Synthetic company leave policy
 
+Groups: everyone
+
 ## annual-notice | Annual leave requests
 Submit annual leave requests in the leave portal at least 10 working days before the first day of leave.
 

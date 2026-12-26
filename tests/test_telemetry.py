@@ -152,7 +152,7 @@ def test_reused_answer_is_one_span_without_agents(exporter, workflow):
         "final": {"status": "answered", "answer": "30 days", "source_ids": []},
         "evidence_ids": [],
     }
-    run._index.documents = {}
+    run._policies.documents, run._policies.access = {}, "everyone"
     run._cache = SimpleNamespace(get=lambda key: ("hit", entry))
     run.start(QUESTION)
     (span,) = exporter.get_finished_spans()

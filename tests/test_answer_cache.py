@@ -25,6 +25,7 @@ class Workflow:
         self.llm = SimpleNamespace(model="fake", digest="one", settings=Settings())
         self.index = SimpleNamespace(
             corpus_hash="policies-one",
+            access="everyone",
             documents={e["chunk_id"]: Evidence(**e) for e in EVIDENCE},
         )
         self.trace_dir = tmp_path
@@ -85,11 +86,15 @@ def test_case_and_spaces_are_ignored_but_wording_is_not(workflow):
     assert workflow.ask("When is my medical claim due?")[1]
 
 
-@pytest.mark.parametrize("change", ["policies", "model", "settings", "prompts"])
+@pytest.mark.parametrize(
+    "change", ["policies", "access", "model", "settings", "prompts"]
+)
 def test_any_change_behind_the_answer_runs_the_agents(workflow, monkeypatch, change):
     workflow.ask()
     if change == "policies":
         workflow.index.corpus_hash = "policies-two"
+    elif change == "access":
+        workflow.index.access = "hr"
     elif change == "model":
         workflow.llm.digest = "two"
     elif change == "settings":

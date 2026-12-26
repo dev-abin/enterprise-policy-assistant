@@ -1,0 +1,9 @@
+# Synthetic company compensation policy
+
+Groups: hr
+
+## salary-bands | Salary bands
+The salary band for an engineer is 65,000 to 90,000 euros per year. The salary band for a senior engineer is 90,000 to 120,000 euros per year.
+
+## band-exceptions | Offers above a salary band
+An offer above the salary band requires written approval from the HR director before it is sent to the candidate.

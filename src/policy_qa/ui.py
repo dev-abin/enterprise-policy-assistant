@@ -3,7 +3,9 @@ from html import escape
 
 import streamlit as st
 
+from .auth import Users
 from .cache import open_cache
+from .config import load_settings
 from .llm import Ollama
 from .metrics import ensure_metrics_server
 from .retrieval import PolicyIndex
@@ -37,6 +39,33 @@ def render_answer(message):
     )
 
 
+def sign_out():
+    """Forget the user and everything they asked."""
+    for key in ("user_name", "messages", "run"):
+        st.session_state.pop(key, None)
+
+
+def signed_in_user():
+    """Return the signed-in user, or show the sign-in form and return None."""
+    users = Users(load_settings().users_file)
+    if "user_name" in st.session_state:
+        # Look the user up again each time, so a removed account stops working.
+        user = users.find(st.session_state.user_name)
+        if user:
+            return user
+        sign_out()
+    with st.form("sign-in"):
+        name = st.text_input("User name")
+        password = st.text_input("Password", type="password")
+        submitted = st.form_submit_button("Sign in")
+    if submitted:
+        if users.check_password(name, password):
+            st.session_state.user_name = name
+            st.rerun()
+        st.error("Wrong user name or password.")
+    return None
+
+
 def main():
     """Render the policy chat UI and handle questions and clarification replies."""
     st.set_page_config(page_title="Policy document assistant", layout="wide")
@@ -46,6 +75,13 @@ def main():
     st.caption(
         "Ask about company policies. The assistant will request clarification when needed."
     )
+    user = signed_in_user()
+    if user is None:
+        return
+    with st.sidebar:
+        st.write(f"Signed in as **{escape(user.name)}**")
+        st.caption("Groups: " + ", ".join(["everyone", *user.groups]))
+        st.button("Sign out", on_click=sign_out)
     for key, default in (
         ("messages", []),
         ("run", None),
@@ -56,6 +92,9 @@ def main():
         if key not in st.session_state:
             st.session_state[key] = default
     run = st.session_state.run
+    if run and run.user != user:
+        # The user's groups have changed since they asked this question.
+        run = st.session_state.run = None
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             if message["role"] == "assistant":
@@ -109,8 +148,9 @@ def main():
                     st.session_state.llm = Ollama()
                 run = Run(
                     st.session_state.llm,
-                    st.session_state.index,
+                    st.session_state.index.readable_by(user.groups),
                     cache=st.session_state.cache,
+                    user=user,
                 )
                 st.session_state.run = run
                 run.start(text)

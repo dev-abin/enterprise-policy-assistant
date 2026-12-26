@@ -1,5 +1,7 @@
 # Synthetic company incidents policy
 
+Groups: everyone
+
 ## reporting | Security incident reporting
 Report a suspected security incident to the Security Operations team within 15 minutes of discovery using the incident portal.
 

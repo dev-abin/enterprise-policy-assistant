@@ -25,17 +25,21 @@ def _hash(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def retrieval_key(query, k, corpus_hash, embedding_model):
+def retrieval_key(query, k, corpus_hash, access, embedding_model):
     """Name a search result by everything that can change it.
 
     A policy edit changes the corpus hash, so old entries stop being found.
+    Access identifies the documents that the user may read.
     The query is hashed to keep user text out of Redis key names.
     """
-    return f"policy:retrieval:{corpus_hash[:16]}:{embedding_model}:k{k}:{_hash(query)}"
+    return (
+        f"policy:retrieval:{corpus_hash[:16]}:{access}:{embedding_model}"
+        f":k{k}:{_hash(query)}"
+    )
 
 
-def answer_key(question, corpus_hash, llm):
-    """Name an answer by the question, policies, model, settings, and prompts.
+def answer_key(question, corpus_hash, access, llm):
+    """Name an answer by the question, policies, access, model, settings, and prompts.
 
     Letter case and extra spaces are ignored. Any other difference in wording is
     a separate entry, because similar questions can have different answers.
@@ -50,7 +54,10 @@ def answer_key(question, corpus_hash, llm):
         sort_keys=True,
     )
     normalized = " ".join(question.split()).casefold()
-    return f"policy:answer:{corpus_hash[:16]}:{_hash(version)[:16]}:{_hash(normalized)}"
+    return (
+        f"policy:answer:{corpus_hash[:16]}:{access}:{_hash(version)[:16]}"
+        f":{_hash(normalized)}"
+    )
 
 
 class Cache:

@@ -8,6 +8,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from policy_qa import ui
+from policy_qa.auth import User
 
 SOURCE = {
     "chunk_id": "expenses/travel-deadline",
@@ -20,7 +21,8 @@ SOURCE = {
 class FakeRun:
     calls: ClassVar[list[tuple]] = []
 
-    def __init__(self, *args, cache=None):
+    def __init__(self, llm, policies, cache, user):
+        self.policies, self.user = policies, user
         self.pending = None
         self.state = {}
         self.failed = False
@@ -42,17 +44,96 @@ class FakeRun:
         }
 
 
-def app(monkeypatch):
+class FakeUsers:
+    """Accept one password, and let a test change the accounts."""
+
+    accounts: ClassVar[dict[str, tuple]] = {}
+
+    def __init__(self, path):
+        pass
+
+    def find(self, name):
+        if name in self.accounts:
+            return User(name=name, groups=self.accounts[name])
+        return None
+
+    def check_password(self, name, password):
+        return self.find(name) if password == "correct" else None
+
+
+def sign_in(at, name="maya", password="correct"):
+    at.text_input[0].set_value(name)
+    at.text_input[1].set_value(password)
+    return at.button[0].click().run()
+
+
+def app(monkeypatch, signed_in=True):
     FakeRun.calls = []
+    FakeUsers.accounts = {"maya": (), "asha": ("hr",)}
+    monkeypatch.setattr(ui, "Users", FakeUsers)
     monkeypatch.setattr(ui, "ensure_metrics_server", lambda: None)
     monkeypatch.setattr(ui, "ensure_tracing", lambda service: None)
     monkeypatch.setattr(ui, "open_cache", lambda: None)
     monkeypatch.setattr(ui, "Run", FakeRun)
-    monkeypatch.setattr(ui, "PolicyIndex", lambda cache: object())
+    monkeypatch.setattr(
+        ui, "PolicyIndex", lambda cache: SimpleNamespace(readable_by=lambda g: g)
+    )
     monkeypatch.setattr(ui, "Ollama", lambda: object())
-    return AppTest.from_file(
+    at = AppTest.from_file(
         Path(__file__).resolve().parents[1] / "app.py", default_timeout=15
     ).run()
+    return sign_in(at) if signed_in else at
+
+
+def labels(at):
+    """Return the buttons in the conversation, without the sidebar."""
+    return [b.label for b in at.main.button]
+
+
+def test_ui_requires_sign_in(monkeypatch):
+    at = app(monkeypatch, signed_in=False)
+    assert not at.chat_input
+    sign_in(at, password="wrong")
+    assert at.error[0].value == "Wrong user name or password."
+    assert not at.chat_input
+    sign_in(at, "asha")
+    at.chat_input[0].set_value("When?").run()
+    run = at.session_state["run"]
+    assert run.user == User(name="asha", groups=("hr",))
+    assert run.policies == ("hr",)
+    assert not at.exception
+
+
+def test_ui_sign_out_hides_the_conversation_from_the_next_user(monkeypatch):
+    at = app(monkeypatch)
+    at.chat_input[0].set_value("My private question").run()
+    at.sidebar.button[0].click().run()
+    assert not at.chat_input
+    sign_in(at, "asha")
+    assert at.chat_input
+    assert not at.session_state["messages"]
+    assert at.session_state["run"] is None
+    assert not any("private" in m.value for m in at.markdown)
+
+
+def test_ui_removed_account_is_signed_out(monkeypatch):
+    at = app(monkeypatch)
+    at.chat_input[0].set_value("When?").run()
+    del FakeUsers.accounts["maya"]
+    at.chat_input[0].set_value("Travel").run()
+    assert not at.chat_input
+    assert FakeRun.calls == [("start", "When?")]
+
+
+def test_ui_changed_groups_end_a_paused_question(monkeypatch):
+    at = app(monkeypatch)
+    at.chat_input[0].set_value("When?").run()
+    FakeUsers.accounts["maya"] = ("hr",)
+    # The reply is dropped, because the paused question still has the old access.
+    at.chat_input[0].set_value("Travel").run()
+    assert FakeRun.calls == [("start", "When?")]
+    at.chat_input[0].set_value("When?").run()
+    assert at.session_state["run"].policies == ("hr",)
 
 
 def test_ui_clarification_resume_and_rerender(monkeypatch):
@@ -84,7 +165,7 @@ def test_ui_clarification_resume_and_rerender(monkeypatch):
         message["text"] == "30 calendar days"
         for message in at.session_state["messages"]
     )
-    assert not at.sidebar.button
+    assert [b.label for b in at.sidebar.button] == ["Sign out"]
     assert not at.exception
 
 
@@ -140,7 +221,7 @@ def test_ui_cancel_allows_next_question(monkeypatch):
 def test_ui_option_click_sends_the_choice_as_the_reply(monkeypatch):
     at = app(monkeypatch)
     at.chat_input[0].set_value("When should I claim?").run()
-    assert [b.label for b in at.button] == ["Travel", "Medical", "Cancel question"]
+    assert labels(at) == ["Travel", "Medical", "Cancel question"]
     next(b for b in at.button if b.label == "Medical").click().run()
     assert FakeRun.calls == [
         ("start", "When should I claim?"),
@@ -152,7 +233,7 @@ def test_ui_option_click_sends_the_choice_as_the_reply(monkeypatch):
         "Medical",
         "30 calendar days",
     ]
-    assert not at.button
+    assert not labels(at)
     assert not at.exception
 
 
@@ -165,11 +246,11 @@ def test_ui_repeated_clarification_shows_only_the_new_options(monkeypatch):
 
     monkeypatch.setattr(FakeRun, "resume", ask_again)
     at.chat_input[0].set_value("When should I claim?").run()
-    at.button[0].click().run()
+    at.main.button[0].click().run()
     # Blank options are skipped, and the earlier click is not sent twice.
-    assert [b.label for b in at.button] == ["Domestic", "Cancel question"]
+    assert labels(at) == ["Domestic", "Cancel question"]
     assert FakeRun.calls[1:] == [("resume", "Travel", False)]
-    at.button[0].click().run()
+    at.main.button[0].click().run()
     assert FakeRun.calls[-1] == ("resume", "Domestic", False)
     assert not at.exception
 
@@ -194,6 +275,6 @@ def test_ui_hides_choices_while_processing(monkeypatch):
 
     monkeypatch.setattr(ui.st, "empty", tracked_empty)
     monkeypatch.setattr(FakeRun, "resume", check_then_resume)
-    at.button[0].click().run()
+    at.main.button[0].click().run()
     assert FakeRun.calls[-1] == ("resume", "Travel", False)
     assert at.session_state["messages"][-1]["text"] == "30 calendar days"

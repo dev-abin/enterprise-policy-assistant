@@ -6,8 +6,10 @@ Needs Ollama and Docker. Close other programs that use the model first.
 import argparse
 import json
 import os
+import secrets
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -15,6 +17,10 @@ import httpx
 from redis import Redis
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from policy_qa.auth import Users
+
 K6_IMAGE = "grafana/k6:2.4.0"
 PORT = 8080
 URL = f"http://127.0.0.1:{PORT}"
@@ -33,8 +39,12 @@ SCENARIOS = {
 }
 
 
-def start_api(settings, active):
-    """Start the API with fixed settings, wait for it, and load the model."""
+def start_api(settings, active, folder):
+    """Start the API with one test user, load the model, and return a token."""
+    # Separate from the real accounts, and gone when the test ends.
+    login = {"username": "load-test", "password": secrets.token_urlsafe(16)}
+    users_file = Path(folder) / "users.json"
+    Users(users_file).add(login["username"], login["password"])
     defaults = {
         "POLICY_API_PORT": str(PORT),
         "POLICY_API_MAX_ACTIVE": str(active),
@@ -42,6 +52,9 @@ def start_api(settings, active):
         "POLICY_API_WAIT_SECONDS": "30",
         "POLICY_CACHE_ENABLED": "false",
         "POLICY_REDIS_URL": REDIS_URL,
+        "POLICY_USERS_FILE": str(users_file),
+        "POLICY_AUTH_SECRET": secrets.token_urlsafe(32),
+        "POLICY_TOKEN_MINUTES": "120",
     }
     if settings.get("POLICY_CACHE_ENABLED") == "true":
         # Answers from an earlier run would make the cache look better than it is.
@@ -61,25 +74,39 @@ def start_api(settings, active):
                 break
             except httpx.TransportError:
                 time.sleep(0.5)
-        body = {"question": "Is there a dress code?"}
-        httpx.post(f"{URL}/questions", json=body, timeout=180).raise_for_status()
+        response = httpx.post(f"{URL}/token", data=login, timeout=30)
+        token = response.raise_for_status().json()["access_token"]
+        httpx.post(
+            f"{URL}/questions",
+            json={"question": "Is there a dress code?"},
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=180,
+        ).raise_for_status()
     except BaseException:
         process.kill()
         raise
-    return process
+    return process, token
 
 
-def run_k6(per_minute, seconds):
+def run_k6(per_minute, seconds, token):
     """Run k6 in Docker and return its report."""
     command = [
         *("docker", "run", "--rm", "-i"),
         *("-v", f"{ROOT / 'data'}:/data:ro"),
         *("-e", f"API_URL=http://host.docker.internal:{PORT}"),
         *("-e", f"PER_MINUTE={per_minute}", "-e", f"DURATION={seconds}s"),
+        # Without a value, Docker takes it from the environment set below.
+        *("-e", "ACCESS_TOKEN"),
         *(K6_IMAGE, "run", "--quiet", "-"),
     ]
     script = (ROOT / "load/questions.js").read_bytes()
-    result = subprocess.run(command, input=script, capture_output=True, check=False)
+    result = subprocess.run(
+        command,
+        input=script,
+        capture_output=True,
+        check=False,
+        env={**os.environ, "ACCESS_TOKEN": token},
+    )
     if result.returncode:
         raise RuntimeError(result.stderr.decode(errors="replace")[-2000:])
     return json.loads(result.stdout.decode().strip().splitlines()[-1])
@@ -113,12 +140,13 @@ def main():
     for name in args.scenarios:
         settings, per_minute, seconds = SCENARIOS[name]
         per_minute = args.per_minute or per_minute
-        process = start_api(settings, args.active)
-        try:
-            raw = run_k6(per_minute, seconds)
-        finally:
-            process.terminate()
-            process.wait(30)
+        with tempfile.TemporaryDirectory() as folder:
+            process, token = start_api(settings, args.active, folder)
+            try:
+                raw = run_k6(per_minute, seconds, token)
+            finally:
+                process.terminate()
+                process.wait(30)
         report = {
             "scenario": name,
             "questions_at_once": int(

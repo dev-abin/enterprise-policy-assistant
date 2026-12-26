@@ -1,20 +1,22 @@
-"""Serve the assistant over HTTP, with a limit on concurrent questions."""
+"""Serve the assistant over HTTP to signed-in users, with a limit on questions."""
 
 from collections import OrderedDict
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, StringConstraints
 
+from . import metrics
+from .auth import Tokens, User, Users
 from .cache import answer_key, open_cache
 from .config import load_settings
 from .limiter import Limiter, Overloaded
 from .llm import Ollama
-from .metrics import REGISTRY
 from .retrieval import PolicyIndex
 from .schemas import Clarification, Evidence, HumanReply
 from .service import Run
@@ -23,6 +25,14 @@ from .telemetry import ensure_tracing
 RETRY_AFTER_SECONDS = 10
 # Paused questions are kept in memory, so the oldest are dropped beyond this number.
 MAX_PAUSED = 100
+
+
+class Token(BaseModel):
+    """A sign-in token to send with every question."""
+
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
 
 
 class Question(BaseModel):
@@ -47,6 +57,10 @@ class Result(BaseModel):
 async def lifespan(app):
     """Load the policies and check the model before accepting requests."""
     settings = load_settings()
+    app.state.tokens = Tokens(
+        settings.auth_secret.get_secret_value(), settings.token_minutes
+    )
+    app.state.users = Users(settings.users_file)
     ensure_tracing("policy_api")
     app.state.cache = open_cache()
     app.state.index = PolicyIndex(cache=app.state.cache)
@@ -71,6 +85,27 @@ async def overloaded(request, error):
     )
 
 
+def unauthorized(detail):
+    """Build the reply for someone whose identity could not be confirmed."""
+    return HTTPException(401, detail, headers={"WWW-Authenticate": "Bearer"})
+
+
+def current_user(
+    request: Request, token: Annotated[str, Depends(OAuth2PasswordBearer("token"))]
+) -> User:
+    """Find the user named in the token, with the groups they have now."""
+    state = request.app.state
+    name = state.tokens.read(token)
+    user = state.users.find(name) if name else None
+    if user is None:
+        metrics.AUTH_REFUSED.labels("token").inc()
+        raise unauthorized("Sign in again")
+    return user
+
+
+SignedIn = Annotated[User, Depends(current_user)]
+
+
 def finish(state, run):
     """Describe the run to the client, and keep it if it is waiting for a reply."""
     if run.pending:
@@ -93,17 +128,41 @@ def finish(state, run):
     )
 
 
-@app.post("/questions", responses={503: {"description": "Too many questions"}})
-async def ask(body: Question, request: Request) -> Result:
-    """Answer a question, or ask for a missing detail."""
+@app.post("/token", responses={401: {"description": "Wrong name or password"}})
+def sign_in(
+    form: Annotated[OAuth2PasswordRequestForm, Depends()], request: Request
+) -> Token:
+    """Exchange a user name and password for a token."""
     state = request.app.state
+    user = state.users.check_password(form.username, form.password)
+    if user is None:
+        raise unauthorized("Wrong user name or password")
+    return Token(
+        access_token=state.tokens.create(user.name),
+        expires_in=state.tokens.minutes * 60,
+    )
+
+
+@app.post(
+    "/questions",
+    responses={
+        401: {"description": "Not signed in"},
+        503: {"description": "Too many questions"},
+    },
+)
+async def ask(body: Question, user: SignedIn, request: Request) -> Result:
+    """Answer a question from the policies this user may read, or ask for a detail."""
+    state = request.app.state
+    policies = state.index.readable_by(user.groups)
 
     def is_cached():
-        key = answer_key(body.question, state.index.corpus_hash, state.llm)
+        key = answer_key(
+            body.question, policies.corpus_hash, policies.access, state.llm
+        )
         return state.cache.get(key)[0] == "hit"
 
     def answer():
-        run = Run(state.llm, state.index, prefix="api", cache=state.cache)
+        run = Run(state.llm, policies, prefix="api", cache=state.cache, user=user)
         run.start(body.question)
         return run
 
@@ -117,17 +176,23 @@ async def ask(body: Question, request: Request) -> Result:
 @app.post(
     "/questions/{run_id}/reply",
     responses={
+        401: {"description": "Not signed in"},
         404: {"description": "No such question is waiting for a reply"},
         503: {"description": "Too many questions"},
     },
 )
-async def reply(run_id: str, body: HumanReply, request: Request) -> Result:
+async def reply(
+    run_id: str, body: HumanReply, user: SignedIn, request: Request
+) -> Result:
     """Continue a paused question with the missing detail, or cancel it."""
     state = request.app.state
-    # Taking the run out of the list stops a second reply from using it as well.
-    run = state.paused.pop(run_id, None)
-    if run is None:
+    run = state.paused.get(run_id)
+    # Someone else's question gets the same reply as one that does not exist. A
+    # question asked before the user's groups changed cannot be continued either.
+    if run is None or run.user != user:
         raise HTTPException(404, "No question with this ID is waiting for a reply")
+    # Taking the run out of the list stops a second reply from using it as well.
+    del state.paused[run_id]
     cancel = body.action == "cancel"
     if cancel:
         await run_in_threadpool(run.resume, cancel=True)
@@ -150,4 +215,4 @@ async def health():
 @app.get("/metrics", include_in_schema=False)
 async def prometheus_metrics():
     """Publish the current totals for Prometheus."""
-    return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
+    return Response(generate_latest(metrics.REGISTRY), media_type=CONTENT_TYPE_LATEST)

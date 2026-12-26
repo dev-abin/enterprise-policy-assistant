@@ -40,7 +40,13 @@ export default function () {
   const response = http.post(
     `${URL}/questions`,
     JSON.stringify({ question: QUESTIONS[number % QUESTIONS.length] }),
-    { headers: { "Content-Type": "application/json" }, timeout: "10m" },
+    {
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${__ENV.ACCESS_TOKEN}`,
+      },
+      timeout: "10m",
+    },
   );
   if (response.status === 200) answered.add(response.timings.duration);
   else if (response.status === 503) refused.add(response.timings.duration);

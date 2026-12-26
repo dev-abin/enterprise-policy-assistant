@@ -36,13 +36,17 @@ class FakeRedis:
 class Index(PolicyIndex):
     """Replace the vector search with a counted, fixed result."""
 
-    def __init__(self, root, cache):
-        self.documents, self.corpus_hash = load_sections(root)
+    def __init__(self, root, cache=None):
+        self.documents, self.groups, self.corpus_hash = load_sections(root)
         self.cache, self.searches = cache, 0
 
-    def _search_index(self, query, k):
+    def _search_index(self, query, k, document_ids):
         self.searches += 1
-        return list(self.documents)[:k]
+        readable = [c for c in self.documents if c.split("/")[0] in document_ids]
+        return readable[:k]
+
+    def search(self, query, k=3):
+        return self.readable_by([]).search(query, k)
 
 
 def count(outcome):

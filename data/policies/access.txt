@@ -1,5 +1,7 @@
 # Synthetic company access policy
 
+Groups: everyone
+
 ## approval | System access approval
 All system access requests require approval from the system owner. Submit the request through the IT service portal.
 

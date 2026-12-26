@@ -4,6 +4,7 @@ A local question-answering assistant for company policies. Three agents retrieve
 
 - **Cited answers:** every citation shows its source file and section.
 - **Clarification:** an ambiguous question pauses the workflow and resumes with the user's reply.
+- **Document permissions:** users sign in, and each search covers only the policies that their groups may read.
 - **Bounded execution:** searches, corrections, clarifications, and output repairs all have fixed limits.
 - **Local inference:** runs on Ollama, with no external LLM API key.
 - **Monitoring:** Prometheus metrics, alert rules, a provisioned Grafana dashboard, and OpenTelemetry request traces in Tempo.
@@ -23,10 +24,11 @@ ollama pull qwen3.5:4b
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
+.\.venv\Scripts\python.exe scripts/manage_users.py demo
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-Open [http://127.0.0.1:8501](http://127.0.0.1:8501). The first question downloads about 79 MB of embedding weights and builds the search index; later runs reuse both.
+Open [http://127.0.0.1:8501](http://127.0.0.1:8501) and sign in as one of the demo users, whose passwords are in `.runtime/demo-users.txt`. The first question downloads about 79 MB of embedding weights and builds the search index; later runs reuse both.
 
 ### Example questions
 
@@ -35,6 +37,7 @@ Open [http://127.0.0.1:8501](http://127.0.0.1:8501). The first question download
 | When should I submit my travel expense claim? | Answers with a citation |
 | When should I submit my claim? | Asks whether you mean travel or medical expenses |
 | What is the monthly parking reimbursement limit? | Declines, because no policy covers it |
+| What is the salary band for a senior engineer? | Answers `asha`, who is in HR, and declines for other users |
 
 ## Configuration
 
@@ -42,22 +45,52 @@ Settings are read from `.env` in the repository root. [.env.example](.env.exampl
 
 Process environment variables override `.env`. Restart the app after changing a setting. All three agents use the same model, which must already be installed in Ollama.
 
+## Users and permissions
+
+Each policy file starts with the groups that may read it, such as `Groups: hr`. Every user belongs to `everyone`.
+
+| Demo user | Groups | Can also read |
+|---|---|---|
+| `maya` | `everyone` | |
+| `asha` | `everyone`, `hr` | Compensation |
+| `ravi` | `everyone`, `it` | Administration |
+
+```powershell
+.\.venv\Scripts\python.exe scripts/manage_users.py add lena --groups hr
+.\.venv\Scripts\python.exe scripts/manage_users.py list
+.\.venv\Scripts\python.exe scripts/manage_users.py remove lena
+```
+
+Changes to users take effect immediately. Changes to a policy file take effect after a restart. The [design document](DESIGN.md#sign-in-and-document-permissions) explains how access is enforced.
+
 ## HTTP API
+
+The API needs a secret to sign tokens. Create one and save it as `POLICY_AUTH_SECRET` in `.env`:
+
+```powershell
+.\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Then start the API:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/serve_api.py
 ```
 
-Try it in the interactive documentation at [http://127.0.0.1:8080/docs](http://127.0.0.1:8080/docs), or from PowerShell:
+Try it in the interactive documentation at [http://127.0.0.1:8080/docs](http://127.0.0.1:8080/docs), where **Authorize** signs you in, or from PowerShell:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:8080/questions -Method Post -ContentType application/json -Body '{"question": "When must I submit my travel expense claim?"}'
+$login = Get-Credential
+$form = @{ username = $login.UserName; password = $login.GetNetworkCredential().Password }
+$token = (Invoke-RestMethod http://127.0.0.1:8080/token -Method Post -Body $form).access_token
+Invoke-RestMethod http://127.0.0.1:8080/questions -Method Post -Headers @{ Authorization = "Bearer $token" } -ContentType application/json -Body '{"question": "When must I submit my travel expense claim?"}'
 ```
 
 | Request | Purpose |
 |---|---|
+| `POST /token` | Exchange a user name and password for a token, valid for 30 minutes by default |
 | `POST /questions` | Ask a question. The reply has a `status`: `answered`, `abstained`, or `needs_clarification`. |
-| `POST /questions/{run_id}/reply` | Answer a clarification with `{"action": "correct", "text": "..."}`, or send `{"action": "cancel"}`. |
+| `POST /questions/{run_id}/reply` | Answer your own clarification with `{"action": "correct", "text": "..."}`, or send `{"action": "cancel"}`. |
 | `GET /health` | Check that the service is running |
 | `GET /metrics` | Totals for Prometheus |
 
@@ -85,6 +118,9 @@ The tests use a mocked model, so Ollama is not required. The Redis expiry test i
 
 # Held-out questions
 .\.venv\Scripts\python.exe scripts/run_cases.py --split eval
+
+# Questions about restricted policies, asked as different groups
+.\.venv\Scripts\python.exe scripts/run_cases.py --split permissions
 ```
 
 Each run needs Ollama and writes its results and traces to `results/`.
@@ -99,10 +135,10 @@ The app can publish metrics for Prometheus and send request traces to Tempo. Bot
 
 | Path | Contents |
 |---|---|
-| `app.py`, `src/policy_qa/` | Streamlit app, HTTP API, agents, workflow graph, retrieval, caching, metrics, and tracing |
+| `app.py`, `src/policy_qa/` | Streamlit app, HTTP API, sign-in, agents, workflow graph, retrieval, caching, metrics, and tracing |
 | `data/` | [Synthetic policies](data/README.md) and evaluation questions |
 | `monitoring/` | Prometheus, alert, Tempo, and Grafana configuration |
-| `scripts/` | Data generation, evaluation, monitoring, cache measurement, and load test utilities |
+| `scripts/` | User management, data generation, evaluation, monitoring, cache measurement, and load test utilities |
 | `load/` | k6 load test script |
 | `tests/` | Automated tests |
 | `results/` | Evaluation results, latency baselines, and example traces |
@@ -110,5 +146,5 @@ The app can publish metrics for Prometheus and send request traces to Tempo. Bot
 ## Limitations
 
 - The bundled policies are synthetic, short, and free of conflicting versions.
-- There is no authentication or document-level access control.
+- User accounts are kept in a local file. There is no lockout after repeated wrong passwords, and connections are not encrypted, so the services listen only on this computer.
 - Paused questions are held in memory and do not survive a restart.

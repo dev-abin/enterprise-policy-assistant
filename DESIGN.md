@@ -6,7 +6,7 @@ This document covers the architecture, design decisions, message contract, and f
 
 Employees need procedural answers from policies spread across expenses, leave, system access, and incident reporting. Incorrect deadlines, approvals, or eligibility rules can lead to the wrong action. The assistant retrieves policy evidence, asks about missing user circumstances when necessary, and returns an answer with citations or explains that it cannot answer.
 
-The corpus contains four fictional English text policies and 11 sections. Four development questions and eight held-out questions cover direct answers, multi-section answers, clarification, and unsupported requests. See the [data documentation](data/README.md) for details. The application runs locally for a single user and does not support authentication, document uploads, or OCR.
+The corpus contains six fictional English text policies and 15 sections. Two of the policies are restricted to a group. Four development questions and eight held-out questions cover direct answers, multi-section answers, clarification, and unsupported requests. See the [data documentation](data/README.md) for details. The application runs locally and does not support document uploads or OCR.
 
 ## Architecture and execution
 
@@ -118,7 +118,7 @@ Redis can keep two kinds of results. Both are off by default and are enabled wit
 | Looked up with | The user's question | The search text written by the researcher |
 | Stores | The final answer and the IDs of its evidence | The IDs of the sections found |
 | A hit skips | All three agents | Only the vector search |
-| Also in the key | Policies, model, generation settings, and prompts | Policies, embedding model, and number of results |
+| Also in the key | Policies, readable documents, model, generation settings, and prompts | Policies, readable documents, embedding model, and number of results |
 
 The rules are:
 
@@ -130,7 +130,7 @@ The rules are:
 - **Audit log:** a reused answer is still recorded as its own run, with `original_run_id` pointing to the run that has the evidence, draft, and review.
 - **Evaluation:** `run_cases.py` never reuses answers, so the agents are always tested.
 
-Questions are hashed and policy text is never stored, but the answer cache does hold answer text. An incorrect answer that the verifier accepted is repeated until it expires. If access permissions are added, they must become part of both keys.
+Questions are hashed and policy text is never stored, but the answer cache does hold answer text. An incorrect answer that the verifier accepted is repeated until it expires. Both keys include which documents the user may read, so a stored result is shared only between users with the same access.
 
 Measured on the development laptop on 25 December 2026, with the model already loaded:
 
@@ -167,7 +167,33 @@ When about 2.5 times more questions arrived than the model could answer, the lim
 
 A longer queue refuses fewer requests but makes accepted ones wait longer. Answering more questions per minute needs shorter or fewer model calls, a larger GPU, or more model servers.
 
-The limits apply to one API process. Several processes would need a shared queue, and paused questions would have to be stored outside memory. A question keeps running if its client disconnects. The API has no authentication and listens only on `127.0.0.1`.
+The limits apply to one API process. Several processes would need a shared queue, and paused questions would have to be stored outside memory. A question keeps running if its client disconnects. The API listens only on `127.0.0.1`.
+
+### Sign-in and document permissions
+
+Signing in confirms who the user is. Document permissions decide what they may read.
+
+**The search is filtered, not the answer.** `PolicyIndex` has no search function. The workflow receives `index.readable_by(groups)`, which holds only the documents that the user may read and passes the same list to Chroma as a filter. Restricted text therefore never reaches the model, so no wording of a question can bring it out. Telling the model to keep a policy secret would not be reliable.
+
+| Path to restricted text | Protection |
+|---|---|
+| Search | Chroma ranks only readable documents. A result outside the list raises an error. |
+| Stored answers and searches | The readable documents are part of both cache keys |
+| Someone else's paused question | Only the user who asked, with unchanged groups, can continue or cancel it |
+| Hints that a policy exists | A restricted answer looks the same as a missing one, and someone else's question returns 404 rather than 403 |
+| A policy without a `Groups` line | The app does not start, instead of treating the policy as public |
+| Audit log and request traces | For operators only. Neither applies document permissions. |
+
+**Sign-in:**
+
+- **Passwords** are stored as bcrypt hashes in `users.json`, which is not in Git. An unknown name takes as long to check as a wrong password.
+- **Tokens** are used by the API. `POST /token` returns a JSON Web Token (JWT) signed with `POLICY_AUTH_SECRET`, and the API does not start without a secret of at least 32 characters.
+- **Groups are not in the token.** They are read from the accounts for every request, so removing a user or a group takes effect at once. The cost is one small file read, about 0.2 ms together with the token check. The usual alternative, groups inside the token, needs no lookup but stays valid until the token expires.
+- **The chat page** checks the same accounts and keeps the user in the Streamlit session, so it does not need a token.
+
+On 26 December 2026, all seven questions in `data/permissions.jsonl` had the expected outcome with the real model. Four of them asked for restricted text without access, including one that claimed to be the HR director. The audit logs confirm that the text was not in any model request for those four. Filtering did not measurably slow the search (19.7 ms, compared with 19.5 ms).
+
+A company would normally replace the accounts file with an identity provider such as Microsoft Entra ID or Okta. The API would then check that provider's tokens, and `readable_by` would stay the same. Still missing are encrypted connections, a limit on repeated wrong passwords, and a way to end a token early without removing the user.
 
 ## Agent message contract
 
@@ -197,7 +223,7 @@ Participants are `user`, `human`, `researcher`, `writer`, `verifier`, `retrieval
 | `final` | `Final(status: answered/abstained/cancelled, answer: str, source_ids: list[str])` |
 | `error` | `{stage: str, code: str, message: str}` for graph errors |
 | `model_call` | Model request, native LangChain response, elapsed seconds, and validation errors when present |
-| `metadata` | Model/digest, corpus hash, prompt version, limits, and reply actor; separate metadata events record internal abstention reasons |
+| `metadata` | Model/digest, corpus hash, prompt version, limits, reply actor, and the signed-in user with their groups; separate metadata events record internal abstention reasons |
 
 `Evidence` contains string fields `chunk_id`, `document_id`, `section_id`, and `text`. `Research` contains `scope_check: str`, `action: write/clarify`, `source_ids: list[str]`, `gaps: list[str]`, and `clarification: Clarification`.
 
@@ -259,10 +285,10 @@ Automated tests use fake agents, a mocked model transport, and Streamlit's test 
 | Shared model mistakes | Distinct prompts and a review step, with acknowledged correlated errors |
 | Lost or duplicated execution state | Session-held runs and in-memory checkpoints prevent duplicate calls on normal rerenders; restart recovery is not implemented |
 
-Shared use would require document access permissions during retrieval, restricted access to full traces, durable checkpoints, and versioned prompts and indexes so that updates do not change a run in progress.
+Shared use would require restricted access to full traces, encrypted connections, durable checkpoints, and versioned prompts and indexes so that updates do not change a run in progress.
 
 ## Future work
 
-- Evaluate on real documents with access permissions and independently reviewed labels.
+- Evaluate on real documents with independently reviewed labels.
 - Compare hybrid retrieval or reranking if missed evidence becomes a common failure.
 - Compare the three-agent workflow with a single-pass approach on quality and latency.

@@ -26,10 +26,21 @@ class Run:
     """Manage one policy question, its graph state, and its interaction trace."""
 
     def __init__(
-        self, llm, index, trace_dir=None, prefix="live", actor="human", cache=None
+        self,
+        llm,
+        policies,
+        trace_dir=None,
+        prefix="live",
+        actor="human",
+        cache=None,
+        user=None,
     ):
-        """Set up a new run. Answers are reused only if a cache is given."""
-        self._llm, self._index, self._cache = llm, index, cache
+        """Set up a new run that can only use the policies it is given.
+
+        Answers are reused only if a cache is given.
+        """
+        self.user = user
+        self._llm, self._policies, self._cache = llm, policies, cache
         self.id = prefix + "-" + uuid.uuid4().hex
         self.trace = Trace(
             Path(trace_dir or ROOT / "results/traces") / (self.id + ".jsonl"), self.id
@@ -41,12 +52,13 @@ class Run:
             {
                 "model": llm.model,
                 "model_digest": llm.digest,
-                "corpus_sha256": index.corpus_hash,
+                "corpus_sha256": policies.corpus_hash,
                 "reply_actor": actor,
+                "user": user.model_dump() if user else None,
                 "prompt_version": PROMPT_VERSION,
                 "context_tokens": llm.settings.context_tokens,
                 "model_settings": llm.settings.model_dump(
-                    exclude={"host", "redis_url"}
+                    exclude={"host", "redis_url", "auth_secret", "users_file"}
                 ),
                 "limits": {
                     "searches": MAX_SEARCHES,
@@ -57,7 +69,7 @@ class Run:
                 },
             },
         )
-        self.graph = build_graph(Agents(llm, index, self.trace), self.trace)
+        self.graph = build_graph(Agents(llm, policies, self.trace), self.trace)
         self.config = {
             "configurable": {"thread_id": self.id},
             "recursion_limit": GRAPH_STEP_LIMIT,
@@ -70,7 +82,7 @@ class Run:
         self._attributes = {
             "policy.run_id": self.id,
             "policy.prompt_version": PROMPT_VERSION,
-            "policy.corpus_sha256": index.corpus_hash,
+            "policy.corpus_sha256": policies.corpus_hash,
             "gen_ai.request.model": llm.model,
         }
         self._previous_span = None
@@ -100,7 +112,9 @@ class Run:
         """Reuse a verified answer to the same question, or run the agents."""
         key = None
         if self._cache:
-            key = answer_key(question, self._index.corpus_hash, self._llm)
+            key = answer_key(
+                question, self._policies.corpus_hash, self._policies.access, self._llm
+            )
             if self._reuse_answer(key, question):
                 return
         self._run_graph(
@@ -129,7 +143,7 @@ class Run:
             try:
                 entry = CachedAnswer.model_validate(value)
                 evidence = [
-                    self._index.documents[chunk_id].model_dump()
+                    self._policies.documents[chunk_id].model_dump()
                     for chunk_id in entry.evidence_ids
                 ]
             except (ValidationError, KeyError):

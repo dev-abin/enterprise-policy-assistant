@@ -52,7 +52,7 @@ def search(index, query=QUERY, k=3):
     """Return the result, its cache outcome, and the time taken in milliseconds."""
     before = counts()
     started = time.perf_counter()
-    result = index.search(query, k)
+    result = index.readable_by([]).search(query, k)
     elapsed = (time.perf_counter() - started) * 1000
     outcome = next(o for o, n in counts().items() if n > before[o])
     return result, outcome, elapsed
@@ -73,18 +73,18 @@ def timings(index, queries, expected):
 
 def answers(index, cache, trace_dir):
     """Ask each question twice and report the time and whether agents ran."""
-    llm = Ollama()
+    llm, policies = Ollama(), index.readable_by([])
     records = [
         json.loads(line)
         for line in (ROOT / "data/dev.jsonl").read_text("utf-8").splitlines()
     ]
     # Load the model first so that the first question is not slowed by it.
-    Run(llm, index, trace_dir=trace_dir).start(records[0]["question"])
+    Run(llm, policies, trace_dir=trace_dir).start(records[0]["question"])
     report = [{"question": record["question"]} for record in records]
     finals = {}
     for attempt in ("first", "second"):
         for number, record in enumerate(records):
-            run = Run(llm, index, trace_dir=trace_dir, cache=cache)
+            run = Run(llm, policies, trace_dir=trace_dir, cache=cache)
             started = time.perf_counter()
             run.start(record["question"])
             elapsed = time.perf_counter() - started
@@ -126,7 +126,7 @@ def main():
         policy.write_text(f"{uuid.uuid4().hex}\n{original}", "utf-8")
 
         index = PolicyIndex(root)
-        index.search("warm up")
+        index.readable_by([]).search("warm up")
         report["speed"] = {"off": timings(index, queries, "off")}
         index.cache = connect(url)
         report["speed"]["miss"] = timings(index, queries, "miss")

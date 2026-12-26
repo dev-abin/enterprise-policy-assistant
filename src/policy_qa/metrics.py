@@ -85,6 +85,12 @@ API_REJECTED = Counter(
     ["reason"],
     registry=REGISTRY,
 )
+AUTH_REFUSED = Counter(
+    "policy_auth_refused",
+    "Sign-ins with a wrong name or password, and requests with an invalid token",
+    ["reason"],
+    registry=REGISTRY,
+)
 REPAIRS = Counter(
     "policy_output_repairs",
     "Additional model attempts scheduled after invalid output",
@@ -107,6 +113,9 @@ for outcome in ("hit", "miss", "error"):
     ANSWER_CACHE.labels(outcome)
 for reason in ("queue_full", "wait_timeout"):
     API_REJECTED.labels(reason)
+
+for reason in ("password", "token"):
+    AUTH_REFUSED.labels(reason)
 
 _lock = Lock()
 _server = None

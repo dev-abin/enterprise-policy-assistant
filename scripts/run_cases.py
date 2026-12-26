@@ -1,4 +1,4 @@
-"""Run development or held-out questions using predefined clarification replies."""
+"""Run development, held-out, or permission questions using predefined clarification replies."""
 
 import argparse
 import hashlib
@@ -22,7 +22,9 @@ logger = logging.getLogger(__name__)
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--split", choices=["dev", "eval"], default="dev")
+    parser.add_argument(
+        "--split", choices=["dev", "eval", "permissions"], default="dev"
+    )
     parser.add_argument(
         "--model", help="Override POLICY_MODEL from environment or .env"
     )
@@ -60,7 +62,8 @@ def main():
         trace = None
         try:
             # No answer cache: every evaluation must run the agents.
-            run = Run(llm, index, prefix=args.split, actor="simulated_fixture")
+            policies = index.readable_by(record.get("groups", []))
+            run = Run(llm, policies, prefix=args.split, actor="simulated_fixture")
             trace = run.trace
             run.start(record["question"])
             clarified = bool(run.pending)

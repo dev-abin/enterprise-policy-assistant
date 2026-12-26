@@ -10,6 +10,11 @@ def index():
     return PolicyIndex()
 
 
+@pytest.fixture(scope="module")
+def policies(index):
+    return index.readable_by([])
+
+
 @pytest.mark.parametrize(
     "query,expected",
     [
@@ -23,12 +28,12 @@ def index():
         ),
     ],
 )
-def test_question_finds_the_relevant_section(index, query, expected):
-    assert expected in [r["chunk_id"] for r in index.search(query)]
+def test_question_finds_the_relevant_section(policies, query, expected):
+    assert expected in [r["chunk_id"] for r in policies.search(query)]
 
 
-def test_result_contains_the_policy_text_and_its_source(index):
-    result = index.search("When must I submit my travel expense claim?", k=1)
+def test_result_contains_the_policy_text_and_its_source(policies):
+    result = policies.search("When must I submit my travel expense claim?", k=1)
     assert result == [
         {
             "chunk_id": "expenses/travel-deadline",
@@ -50,12 +55,40 @@ def test_every_policy_section_is_indexed(index):
     assert sorted(index.collection.get()["ids"]) == sorted(headings)
 
 
-def test_result_count_is_limited(index):
-    assert len(index.search("claims")) == 3
-    assert len(index.search("claims", k=2)) == 2
+def test_result_count_is_limited(policies):
+    assert len(policies.search("claims")) == 3
+    assert len(policies.search("claims", k=2)) == 2
     # Asking for more sections than exist returns each one once.
-    everything = [r["chunk_id"] for r in index.search("claims", k=100)]
-    assert sorted(everything) == sorted(index.documents)
+    everything = [r["chunk_id"] for r in policies.search("claims", k=100)]
+    assert sorted(everything) == sorted(policies.documents)
+
+
+@pytest.mark.parametrize(
+    "groups,restricted",
+    [
+        ([], set()),
+        (["hr"], {"compensation"}),
+        (["it"], {"administration"}),
+        (["hr", "it"], {"compensation", "administration"}),
+        (["unknown", "HR", ""], set()),
+    ],
+)
+def test_search_returns_only_readable_documents(index, groups, restricted):
+    policies = index.readable_by(groups)
+    shared = {"access", "expenses", "incidents", "leave"}
+    # Ask for more than exists, in words that match the restricted text best.
+    for query in ("Salary band for a senior engineer", "Emergency administrator"):
+        found = policies.search(query, k=100)
+        assert {e["document_id"] for e in found} == shared | restricted
+        assert len(found) == len(policies.documents)
+
+
+def test_restricted_section_does_not_use_up_a_result(index):
+    # Filtering after the search would return fewer than three sections here.
+    query = "What is the salary band for a senior engineer?"
+    best = index.readable_by(["hr"]).search(query)[0]
+    assert best["chunk_id"] == "compensation/salary-bands"
+    assert len(index.readable_by([]).search(query)) == 3
 
 
 def test_missing_policies_are_reported(tmp_path):

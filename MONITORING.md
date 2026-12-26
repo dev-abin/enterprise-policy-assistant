@@ -144,9 +144,10 @@ histogram_quantile(0.95, sum by (le) (rate(policy_question_processing_seconds_bu
 | `policy_api_waiting` | API requests waiting for a free slot |
 | `policy_api_wait_seconds` | Time that accepted API requests waited |
 | `policy_api_rejected_total{reason}` | API requests turned away: `queue_full` or `wait_timeout` |
+| `policy_auth_refused_total{reason}` | Wrong name or password (`password`), or an invalid, expired, or removed user's token (`token`) |
 | `policy_retrieval_duration_seconds{cache}` | Duration of each policy search, by cache outcome: hit, miss, error, or off |
 
-Labels are limited to fixed agent, outcome, cache, and reason names. Questions, document IDs, and run IDs are never used as labels.
+Labels are limited to fixed agent, outcome, cache, and reason names. Questions, user names, document IDs, and run IDs are never used as labels.
 
 Processing time covers retrieval, model calls, validation, and trace writes. It excludes UI rendering and application startup. A successful model call means the output was valid, not that the answer was correct.
 
@@ -204,12 +205,14 @@ The app keeps two records of each question:
 |---|---|---|
 | Written by | `src/policy_qa/traces.py` | `src/policy_qa/telemetry.py`, using OpenTelemetry |
 | Answers | What was said and decided? | Where did the time go, and which step failed? |
-| Contains | Prompts, evidence, drafts, reviews, and the final answer | Durations, outcomes, and token counts, without any text |
+| Contains | The user, prompts, evidence, drafts, reviews, and the final answer | Durations, outcomes, and token counts, without any text |
 | Structure | A flat list of events in order | Nested steps, each with a start and end time |
 | Stored in | One JSONL file for each question in `results/traces/` | Tempo, which can be searched across all questions |
 | Kept for | Until the file is deleted | Three days |
 
 The audit log also has timestamps and the duration of each model call, so the timing of one question can be worked out by hand. A request trace shows it directly and makes it possible to search, for example for every question slower than 15 seconds.
+
+Both are for operators only. The audit log contains the text of restricted policies, and request traces contain the IDs of the sections that were found. Neither applies document permissions.
 
 Use them together. Find a slow or failed question on the dashboard, copy its run ID, and open the file with the same name in `results/traces/` to read what happened.
 

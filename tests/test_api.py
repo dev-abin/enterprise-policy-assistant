@@ -1,6 +1,7 @@
 """Check the HTTP API and its limits with fake agents and real concurrency."""
 
 import asyncio
+import json
 import threading
 from types import SimpleNamespace
 
@@ -10,9 +11,12 @@ from test_cache import FakeRedis
 from test_graph import EVIDENCE, Agents
 
 from policy_qa import api, metrics, service
+from policy_qa.auth import Tokens
 from policy_qa.cache import Cache
 from policy_qa.config import Settings
 from policy_qa.schemas import Evidence
+
+SECRET = "a-secret-that-is-only-used-in-tests"
 
 
 class SlowAgents(Agents):
@@ -43,10 +47,14 @@ class SlowAgents(Agents):
 def server(monkeypatch, tmp_path):
     """Return a function that runs a test against the API with chosen settings."""
     agents = SlowAgents()
-    index = SimpleNamespace(
+    policies = SimpleNamespace(
         corpus_hash="policies",
+        access="everyone",
         documents={e["chunk_id"]: Evidence(**e) for e in EVIDENCE},
     )
+    index = SimpleNamespace(readable_by=lambda groups: policies)
+    users = tmp_path / "users.json"
+    users.write_text(json.dumps({"maya": {"password_hash": "", "groups": []}}))
     llm = SimpleNamespace(model="fake", digest="one", settings=Settings())
     monkeypatch.setattr(service, "ROOT", tmp_path)
     monkeypatch.setattr(service, "Agents", lambda *args: agents)
@@ -54,15 +62,22 @@ def server(monkeypatch, tmp_path):
     monkeypatch.setattr(api, "PolicyIndex", lambda cache: index)
     monkeypatch.setattr(api, "Ollama", lambda: llm)
 
+    accounts = {"POLICY_AUTH_SECRET": SECRET, "POLICY_USERS_FILE": users}
+    headers = {"Authorization": f"Bearer {Tokens(SECRET, 5).create('maya')}"}
+
     def run(test, cache=None, **settings):
         monkeypatch.setattr(api, "open_cache", lambda: cache)
-        monkeypatch.setattr(api, "load_settings", lambda: Settings(**settings))
+        monkeypatch.setattr(
+            api, "load_settings", lambda: Settings(**accounts, **settings)
+        )
 
         async def main():
             transport = httpx.ASGITransport(app=api.app, raise_app_exceptions=False)
             async with (
                 api.lifespan(api.app),
-                httpx.AsyncClient(transport=transport, base_url="http://api") as client,
+                httpx.AsyncClient(
+                    transport=transport, base_url="http://api", headers=headers
+                ) as client,
             ):
                 try:
                     await test(client)

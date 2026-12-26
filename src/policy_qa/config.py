@@ -4,13 +4,14 @@ import os
 from pathlib import Path
 
 from dotenv import dotenv_values
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
-ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+ROOT = Path(__file__).resolve().parents[2]
+ENV_FILE = ROOT / ".env"
 
 
 class Settings(BaseModel):
-    """Validated model, monitoring, cache, and API settings."""
+    """Validated model, monitoring, cache, API, and sign-in settings."""
 
     model_config = ConfigDict(
         extra="ignore", str_strip_whitespace=True, allow_inf_nan=False
@@ -49,6 +50,17 @@ class Settings(BaseModel):
     api_wait_seconds: float = Field(
         30, gt=0, validation_alias="POLICY_API_WAIT_SECONDS"
     )
+    auth_secret: SecretStr = Field(SecretStr(""), validation_alias="POLICY_AUTH_SECRET")
+    token_minutes: int = Field(30, gt=0, validation_alias="POLICY_TOKEN_MINUTES")
+    users_file: Path = Field(
+        Path("users.json"), validate_default=True, validation_alias="POLICY_USERS_FILE"
+    )
+
+    @field_validator("users_file")
+    @classmethod
+    def from_repository_root(cls, path):
+        """Find a relative path wherever the program was started."""
+        return ROOT / path
 
 
 def load_settings(model=None, env_file=None):

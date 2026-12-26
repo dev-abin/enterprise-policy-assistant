@@ -1,0 +1,9 @@
+# Synthetic company administration policy
+
+Groups: it
+
+## emergency-access | Emergency administrator access
+Emergency administrator access expires after 4 hours. The on-call IT manager approves it by phone.
+
+## password-resets | Administrator password resets
+Reset an administrator password only after confirming the person's identity on a video call.

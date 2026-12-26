@@ -1,5 +1,7 @@
 .venv/
 .env
+/users.json
+/users.tmp
 __pycache__/
 .pytest_cache/
 .ruff_cache/
@@ -10,6 +12,7 @@ __pycache__/
 # Generated run outputs
 /results/dev-*.json
 /results/eval-*.json
+/results/permissions-*.json
 /results/traces/*.jsonl
 /results/baselines/*load-test/**/*.json
 !/results/eval-agents.json

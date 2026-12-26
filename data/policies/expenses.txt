@@ -1,5 +1,7 @@
 # Synthetic company expenses policy
 
+Groups: everyone
+
 ## travel-deadline | Travel expense claims
 Employees must submit travel expense claims within 30 calendar days after returning from the trip.
 
