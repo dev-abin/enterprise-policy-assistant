@@ -11,6 +11,7 @@ __pycache__/
 /results/dev-*.json
 /results/eval-*.json
 /results/traces/*.jsonl
+/results/baselines/*load-test/**/*.json
 !/results/eval-agents.json
 !/results/traces/success.jsonl
 !/results/traces/clarification.jsonl

@@ -66,6 +66,11 @@ jobs:
           for file in monitoring/grafana/dashboards/*.json; do
             python3 -m json.tool "$file" > /dev/null || exit 1
           done
+      - name: Check load test script
+        run: |
+          image=$(sed -n 's/^K6_IMAGE = "\(.*\)"$/\1/p' scripts/load_test.py)
+          docker run --rm -i -v "$PWD/data:/data:ro" "$image" inspect - \
+            < load/questions.js > /dev/null
       - name: Check Tempo config
         run: |
           image=$(docker compose config --images | grep '^grafana/tempo:')

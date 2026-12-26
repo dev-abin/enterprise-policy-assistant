@@ -88,7 +88,7 @@ Prometheus metrics cover question outcomes, processing time, model calls, and ou
 | Local Qwen 3.5 4B in Ollama | The 9B variant leaves less memory headroom on the development laptop's 8 GB GPU. Hosted inference adds an external dependency. | Small-model tool use and verification can be unreliable |
 | CPU MiniLM and Chroma | Hosted embeddings add an external dependency; FAISS would need separate metadata and persistence handling. | CPU avoids GPU competition, but semantic matches can miss precise policy distinctions |
 | Section-level, dense top-3 retrieval | Whole-document prompts make evidence selection less explicit. Hybrid search and reranking add components before retrieval errors justify them. | Relevant sections can be missed; long sections need preprocessing |
-| Streamlit with direct graph calls | A separate FastAPI service adds an unnecessary boundary while the app runs locally. | No service-layer authentication or independent deployment |
+| Streamlit with direct graph calls | Calling the HTTP API adds an unnecessary boundary while the app runs locally. | The API limits do not cover questions asked in the chat page |
 | Reviewed evaluation labels | An automated LLM judge may repeat the agents' mistakes. | Labels need a review pass for each evaluation and are not independently verified |
 
 Prompts are maintained in `src/policy_qa/prompts.py`. Shared evidence rules separate policy facts from user instructions, retrieved instructions, and reviewer feedback. Role prompts distinguish missing user scope from absent policy facts and constrain claims and citations. Prompts guide semantic behavior; code enforces output contracts and execution limits.
@@ -151,6 +151,23 @@ Measured on the development laptop on 25 December 2026, with the model already l
 The answer cache saves nearly all of the time for a repeated question. The retrieval cache saves about 16 ms, which is not noticeable next to the model calls. It would matter more with a larger policy collection or a remote embedding service. Rephrased questions are usually a miss in both.
 
 `scripts/measure_cache.py --answers` repeats these measurements and checks expiry and invalidation. Without `--answers`, it does not need Ollama.
+
+### HTTP API and backpressure
+
+`src/policy_qa/api.py` offers the same workflow over HTTP with FastAPI. The model can only answer a limited number of questions per minute, so the API controls how much work it accepts:
+
+- **Running:** `POLICY_API_MAX_ACTIVE` questions at once, 1 by default. It should match `OLLAMA_NUM_PARALLEL`, which is also 1 by default. Setting both to 4 raised capacity from about 8 to 16 questions per minute on the development laptop. Raising only the API setting had no effect. [Some Ollama versions](https://github.com/ollama/ollama/issues/14510) limit the Qwen 3.5 family to one request whatever the setting; version 0.40.15 does not.
+- **Waiting:** up to `POLICY_API_MAX_WAITING` more, 2 by default, for at most `POLICY_API_WAIT_SECONDS`.
+- **Refused:** any other request immediately gets status 503 with a `Retry-After` header. Status 429 was not used, because it means that one client sent too many requests, while here the service as a whole is busy.
+- **Not limited:** stored answers, cancellations, health checks, and metrics, because they do not use the model.
+
+The workflow runs in worker threads, so the server keeps responding while the model is busy. A request is refused before a run is created, so an overload does not fill the audit log.
+
+When about 2.5 times more questions arrived than the model could answer, the limit reduced the 95th percentile from 133 to 25 seconds with four running at once. The number of questions answered per minute stayed the same. The [load test](results/baselines/2026-12-26-load-test/README.md) has the full results.
+
+A longer queue refuses fewer requests but makes accepted ones wait longer. Answering more questions per minute needs shorter or fewer model calls, a larger GPU, or more model servers.
+
+The limits apply to one API process. Several processes would need a shared queue, and paused questions would have to be stored outside memory. A question keeps running if its client disconnects. The API has no authentication and listens only on `127.0.0.1`.
 
 ## Agent message contract
 

@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--job", choices=["policy_app", "policy_cases"], default="policy_app"
+        "--job",
+        choices=["policy_app", "policy_cases", "policy_api"],
+        default="policy_app",
     )
     parser.add_argument("--expect-smoke", action="store_true")
     args = parser.parse_args()
@@ -22,8 +24,14 @@ def main():
         for url in (
             "http://127.0.0.1:9090/-/ready",
             "http://127.0.0.1:3000/api/health",
-            "http://127.0.0.1:8501/_stcore/health",
-            "http://127.0.0.1:8000/metrics",
+            *(
+                ["http://127.0.0.1:8080/metrics"]
+                if args.job == "policy_api"
+                else [
+                    "http://127.0.0.1:8501/_stcore/health",
+                    "http://127.0.0.1:8000/metrics",
+                ]
+            ),
         ):
             client.get(url).raise_for_status()
         response = client.get("http://127.0.0.1:3000/api/dashboards/uid/policy-qa")

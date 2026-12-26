@@ -68,6 +68,23 @@ ANSWER_CACHE = Counter(
     ["outcome"],
     registry=REGISTRY,
 )
+API_WAITING = Gauge(
+    "policy_api_waiting",
+    "API requests waiting for a free slot",
+    registry=REGISTRY,
+)
+API_WAIT = Histogram(
+    "policy_api_wait_seconds",
+    "Time that accepted API requests waited for a slot",
+    buckets=BUCKETS,
+    registry=REGISTRY,
+)
+API_REJECTED = Counter(
+    "policy_api_rejected",
+    "API requests turned away because the service was busy",
+    ["reason"],
+    registry=REGISTRY,
+)
 REPAIRS = Counter(
     "policy_output_repairs",
     "Additional model attempts scheduled after invalid output",
@@ -88,6 +105,8 @@ for outcome in ("hit", "miss", "error", "off"):
     RETRIEVAL.labels(outcome)
 for outcome in ("hit", "miss", "error"):
     ANSWER_CACHE.labels(outcome)
+for reason in ("queue_full", "wait_timeout"):
+    API_REJECTED.labels(reason)
 
 _lock = Lock()
 _server = None

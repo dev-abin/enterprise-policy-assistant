@@ -10,7 +10,7 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
 class Settings(BaseModel):
-    """Validated model, monitoring, and cache settings."""
+    """Validated model, monitoring, cache, and API settings."""
 
     model_config = ConfigDict(
         extra="ignore", str_strip_whitespace=True, allow_inf_nan=False
@@ -42,6 +42,12 @@ class Settings(BaseModel):
     )
     redis_url: str = Field(
         "redis://127.0.0.1:6379/0", min_length=1, validation_alias="POLICY_REDIS_URL"
+    )
+    api_port: int = Field(8080, ge=1, le=65535, validation_alias="POLICY_API_PORT")
+    api_max_active: int = Field(1, gt=0, validation_alias="POLICY_API_MAX_ACTIVE")
+    api_max_waiting: int = Field(2, ge=0, validation_alias="POLICY_API_MAX_WAITING")
+    api_wait_seconds: float = Field(
+        30, gt=0, validation_alias="POLICY_API_WAIT_SECONDS"
     )
 
 

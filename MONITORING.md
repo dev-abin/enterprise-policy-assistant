@@ -76,6 +76,7 @@ Restart the app after changing its code. Streamlit reloads edited files while th
 | [Prometheus targets](http://127.0.0.1:9090/targets) | Whether Prometheus can read each metrics page | `policy_app` is **UP** |
 | [Prometheus query](http://127.0.0.1:9090/query) | The result of any query, as a table or graph | A metric has the value you expect |
 | [Prometheus alerts](http://127.0.0.1:9090/alerts) | The state of each alert | Nothing is firing unexpectedly |
+| [API metrics](http://127.0.0.1:8080/metrics) | The same totals for the HTTP API | Open while `serve_api.py` is running |
 | [Grafana dashboard](http://127.0.0.1:3000/d/policy-qa/policy-qa) | All the main numbers and charts together | Start here for a general view |
 | [Request traces](http://127.0.0.1:3000/d/request-traces/request-traces) | The steps of a single question | Find out why one question was slow or failed |
 
@@ -87,17 +88,19 @@ All ports are bound to `127.0.0.1`. Grafana allows anonymous viewing and uses it
 
 ## Grafana dashboard
 
-Use the **Process** selector to switch between the app (`policy_app`) and evaluation runs (`policy_cases`). Set the time range at the top right to include the period when questions were asked. Hover over the information icon on a panel for an explanation.
+Use the **Process** selector to switch between the app (`policy_app`), the HTTP API (`policy_api`), and evaluation runs (`policy_cases`). Set the time range at the top right to include the period when questions were asked. Hover over the information icon on a panel for an explanation.
 
 | Question | Panel | What to look for |
 |---|---|---|
-| Is the app reachable? | Status | **Up**. `policy_cases` is normally **Down**. |
+| Is the app reachable? | Status | **Up**. `policy_api` and `policy_cases` are **Down** when not in use. |
 | Are questions failing? | Question outcomes | `error` above 0. `abstained` is not a failure; it means the policies had no answer. |
 | Is it slow? | Response time | p50 is the typical question, and p95 is the slowest 5%. |
 | Which agent is slow? | Average model call time | The agent with the highest line |
 | Is the model returning bad output? | Model call results, Output repairs | `invalid` or repairs above 0 |
 | Are answers being reused? | Answer cache | `hit` rises when a question is repeated. `error` usually means Redis is unavailable. |
 | Are searches being reused? | Retrieval cache, Average retrieval time | `hit` rises when the agents run and repeat a search. The gap between `hit` and `miss` is the time saved. |
+| Is the API overloaded? | Refused requests, Running and waiting | `queue_full` rising while waiting stays at its limit. The API is protecting itself, but more questions arrive than it can answer. |
+| How long do API users queue? | Average time in the queue | A rising line |
 | Are questions often unclear? | Clarification pauses | A high number compared with questions asked |
 
 - The tiles show totals since the process started and reset when it restarts.
@@ -138,9 +141,12 @@ histogram_quantile(0.95, sum by (le) (rate(policy_question_processing_seconds_bu
 | `policy_model_call_duration_seconds{role}` | Duration of each model call, including output validation |
 | `policy_output_repairs_total{role}` | Extra model calls made after invalid output |
 | `policy_answer_cache_total{outcome}` | Answer cache lookups for new questions: hit, miss, or error |
+| `policy_api_waiting` | API requests waiting for a free slot |
+| `policy_api_wait_seconds` | Time that accepted API requests waited |
+| `policy_api_rejected_total{reason}` | API requests turned away: `queue_full` or `wait_timeout` |
 | `policy_retrieval_duration_seconds{cache}` | Duration of each policy search, by cache outcome: hit, miss, error, or off |
 
-Labels are limited to fixed agent, outcome, and cache names. Questions, document IDs, and run IDs are never used as labels.
+Labels are limited to fixed agent, outcome, cache, and reason names. Questions, document IDs, and run IDs are never used as labels.
 
 Processing time covers retrieval, model calls, validation, and trace writes. It excludes UI rendering and application startup. A successful model call means the output was valid, not that the answer was correct.
 
@@ -250,6 +256,6 @@ Prometheus and Tempo keep three days of data in Docker volumes. Redis keeps the 
 - **No traces:** check that `POLICY_TRACING_ENABLED` is `true`, restart the app, and look for export warnings in its output.
 - **No cache hits:** check that `POLICY_CACHE_ENABLED` is `true` and restart the app. Ask exactly the same question again; a rephrased question is usually a miss. Abstentions and answers that needed a clarification are not stored.
 - **Outdated or incorrect cached answer:** run `docker compose restart redis` to clear the cache.
-- **Port already in use:** stop the other process using port 8000 or 8501, or change `POLICY_METRICS_PORT` and the matching target in `monitoring/prometheus.yml`.
+- **Port already in use:** stop the other process using port 8000, 8080, or 8501, or change `POLICY_METRICS_PORT` or `POLICY_API_PORT` and the matching target in `monitoring/prometheus.yml`.
 - **Configuration or dashboard changes not applied:** run `docker compose restart`.
 - **Container problems:** run `docker compose ps` and `docker compose logs --tail=100`.

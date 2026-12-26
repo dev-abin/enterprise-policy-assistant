@@ -7,9 +7,10 @@ A local question-answering assistant for company policies. Three agents retrieve
 - **Bounded execution:** searches, corrections, clarifications, and output repairs all have fixed limits.
 - **Local inference:** runs on Ollama, with no external LLM API key.
 - **Monitoring:** Prometheus metrics, alert rules, a provisioned Grafana dashboard, and OpenTelemetry request traces in Tempo.
+- **HTTP API:** a FastAPI service that limits concurrent questions and refuses extra ones quickly when it is busy.
 - **Caching:** optional Redis cache that answers a repeated question without running the model, and is skipped if Redis is unavailable.
 
-Built with LangGraph, LangChain, Ollama, Chroma, and Streamlit. See [DESIGN.md](DESIGN.md) for the architecture and design decisions.
+Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, and Streamlit. See [DESIGN.md](DESIGN.md) for the architecture and design decisions.
 
 ## Getting started
 
@@ -41,6 +42,33 @@ Settings are read from `.env` in the repository root. [.env.example](.env.exampl
 
 Process environment variables override `.env`. Restart the app after changing a setting. All three agents use the same model, which must already be installed in Ollama.
 
+## HTTP API
+
+```powershell
+.\.venv\Scripts\python.exe scripts/serve_api.py
+```
+
+Try it in the interactive documentation at [http://127.0.0.1:8080/docs](http://127.0.0.1:8080/docs), or from PowerShell:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8080/questions -Method Post -ContentType application/json -Body '{"question": "When must I submit my travel expense claim?"}'
+```
+
+| Request | Purpose |
+|---|---|
+| `POST /questions` | Ask a question. The reply has a `status`: `answered`, `abstained`, or `needs_clarification`. |
+| `POST /questions/{run_id}/reply` | Answer a clarification with `{"action": "correct", "text": "..."}`, or send `{"action": "cancel"}`. |
+| `GET /health` | Check that the service is running |
+| `GET /metrics` | Totals for Prometheus |
+
+By default, one question is answered at a time. To answer four, set `POLICY_API_MAX_ACTIVE=4` in `.env`, run this command, and restart Ollama:
+
+```powershell
+[Environment]::SetEnvironmentVariable('OLLAMA_NUM_PARALLEL', '4', 'User')
+```
+
+When too many questions arrive, the API replies with status 503 and a `Retry-After` header instead of making everyone wait. The [design document](DESIGN.md#http-api-and-backpressure) explains the limits and the load test results.
+
 ## Tests
 
 ```powershell
@@ -71,10 +99,11 @@ The app can publish metrics for Prometheus and send request traces to Tempo. Bot
 
 | Path | Contents |
 |---|---|
-| `app.py`, `src/policy_qa/` | Streamlit app, agents, workflow graph, retrieval, caching, metrics, and tracing |
+| `app.py`, `src/policy_qa/` | Streamlit app, HTTP API, agents, workflow graph, retrieval, caching, metrics, and tracing |
 | `data/` | [Synthetic policies](data/README.md) and evaluation questions |
 | `monitoring/` | Prometheus, alert, Tempo, and Grafana configuration |
-| `scripts/` | Data generation, evaluation, monitoring, and cache measurement utilities |
+| `scripts/` | Data generation, evaluation, monitoring, cache measurement, and load test utilities |
+| `load/` | k6 load test script |
 | `tests/` | Automated tests |
 | `results/` | Evaluation results, latency baselines, and example traces |
 

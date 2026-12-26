@@ -27,12 +27,17 @@
         "name": "service",
         "label": "Process",
         "type": "custom",
-        "query": "policy_app : policy_app, policy_cases : policy_cases",
+        "query": "policy_app : policy_app, policy_api : policy_api, policy_cases : policy_cases",
         "options": [
           {
             "selected": true,
             "text": "policy_app",
             "value": "policy_app"
+          },
+          {
+            "selected": false,
+            "text": "policy_api",
+            "value": "policy_api"
           },
           {
             "selected": false,

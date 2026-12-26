@@ -868,6 +868,156 @@
           }
         }
       ]
+    },
+    {
+      "id": 16,
+      "title": "Refused requests",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "policy-prometheus"
+      },
+      "description": "API requests turned away since the process started. queue_full: too many were already waiting. wait_timeout: no slot became free in time. Some are expected when more questions arrive than the model can answer.",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (reason) (policy_api_rejected_total{job=\"$job\"})",
+          "legendFormat": "{{reason}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Running and waiting",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "policy-prometheus"
+      },
+      "description": "API questions being answered, and requests waiting for a free slot. Waiting stays at its limit when the service is overloaded.",
+      "gridPos": {
+        "x": 8,
+        "y": 32,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(policy_active_invocations{job=\"$job\"})",
+          "legendFormat": "running",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum(policy_api_waiting{job=\"$job\"})",
+          "legendFormat": "waiting",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Average time in the queue",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "policy-prometheus"
+      },
+      "description": "Average wait for a slot over the last 5 minutes, for API requests that were accepted.",
+      "gridPos": {
+        "x": 16,
+        "y": 32,
+        "w": 8,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(policy_api_wait_seconds_sum{job=\"$job\"}[5m])) / (sum(rate(policy_api_wait_seconds_count{job=\"$job\"}[5m])) > 0)",
+          "legendFormat": "wait",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "policy-prometheus"
+          }
+        }
+      ]
     }
   ],
   "templating": {
@@ -876,7 +1026,7 @@
         "name": "job",
         "label": "Process",
         "type": "custom",
-        "query": "policy_app,policy_cases",
+        "query": "policy_app,policy_api,policy_cases",
         "current": {
           "text": "policy_app",
           "value": "policy_app"
@@ -886,6 +1036,11 @@
             "text": "policy_app",
             "value": "policy_app",
             "selected": true
+          },
+          {
+            "text": "policy_api",
+            "value": "policy_api",
+            "selected": false
           },
           {
             "text": "policy_cases",
