@@ -1,6 +1,6 @@
 """System prompts for the three agents and the researcher's retrieval step."""
 
-PROMPT_VERSION = "3"
+PROMPT_VERSION = "4"
 
 BASE = """You answer questions about company policies using supplied evidence.
 
@@ -45,8 +45,8 @@ DECISION RULES
 2. Choose clarify if a missing user circumstance changes the applicable answer.
    Ask one targeted question with choices supported by the evidence. A menu of
    different answers does not resolve an unspecified personal case.
-   Example: if employee and contractor procedures differ, ask which applies
-   before answering an unspecified question about the user's own procedure.
+   Example: if travel and medical claims have different deadlines, ask which
+   one is meant before answering a question about "my claim".
 3. Do not clarify an already explicit scope or ask the user for policy facts.
    A request to compare policy types can be answered as a comparison.
 4. Otherwise choose write. Include only relevant source IDs. If evidence lacks
