@@ -61,13 +61,27 @@ jobs:
           key: embeddings-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
       - run: python -m pytest -q
 
-  # The API is not started, because it needs Ollama.
+  # Build, start, and store the image in one job, so that the stored image is
+  # exactly the one that was tested. The API is not started, because it needs Ollama.
   docker:
+    needs: [lint, tests, monitoring]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: docker compose build app
+      - name: Sign in to the image registry
+        if: github.ref == 'refs/heads/master'
+        env:
+          TOKEN: ${{ github.token }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      # Reuse unchanged layers of the last stored image, such as the packages.
+      - name: Build the image
+        run: docker build --tag "$IMAGE" --cache-from "$IMAGE" --cache-to type=inline .
       - name: Start the chat page and the worker
         run: |
           docker compose up -d --wait app worker
@@ -75,6 +89,12 @@ jobs:
       - name: Show logs
         if: failure()
         run: docker compose logs app worker
+      - name: Store the image
+        if: github.ref == 'refs/heads/master'
+        run: |
+          docker tag "$IMAGE" "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE"
 
   monitoring:
     runs-on: ubuntu-latest

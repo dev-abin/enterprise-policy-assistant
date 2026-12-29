@@ -100,6 +100,14 @@ Save the passwords, because this file is deleted together with the container. Th
 | Read the output of a program | `docker compose logs app`, `api`, or `worker` |
 | Stop everything | `docker compose --profile app down` |
 
+Instead of building the image, you can download the one that [CI](.github/workflows/ci.yml) stored after its last successful run on `master`:
+
+```powershell
+docker compose pull app
+```
+
+While the image is private, this needs access to it. Run `docker login ghcr.io` first, with your GitHub user name and a [personal access token](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry) with the `read:packages` scope as the password.
+
 Users, uploads, and the audit log are kept in Docker volumes, separate from those of a Python installation. Stop the programs in one place before starting them in the other, because both use the same ports. On Linux, Ollama must also accept connections from Docker, which it does not by default. See `OLLAMA_HOST` in the [Ollama FAQ](https://docs.ollama.com/faq).
 
 ### Example questions
@@ -215,7 +223,7 @@ When too many questions arrive, the API replies with status 503 and a `Retry-Aft
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The tests use a mocked model, so Ollama is not required. One test needs Redis and one needs RabbitMQ. They are skipped unless `POLICY_TEST_REDIS_URL` and `POLICY_TEST_QUEUE_URL` are set. The RabbitMQ test uses the queues of the address it is given, so use a separate virtual host, not the one of the app. [CI](.github/workflows/ci.yml) runs them on pull requests and pushes to `master`, together with lint, a build and start of the Docker image, and monitoring configuration checks.
+The tests use a mocked model, so Ollama is not required. One test needs Redis and one needs RabbitMQ. They are skipped unless `POLICY_TEST_REDIS_URL` and `POLICY_TEST_QUEUE_URL` are set. The RabbitMQ test uses the queues of the address it is given, so use a separate virtual host, not the one of the app. [CI](.github/workflows/ci.yml) runs them on pull requests and pushes to `master`, together with lint, a build and start of the Docker image, and monitoring configuration checks. If everything passes on `master`, the image is stored in the GitHub container registry.
 
 ## Evaluation
 

@@ -2,7 +2,7 @@ name: policy-qa-monitoring
 
 # Shared by the app, the API, and the worker, which start only with --profile app.
 x-policy: &policy
-  image: enterprise-policy-assistant
+  image: ghcr.io/dev-abin/enterprise-policy-assistant
   build: .
   profiles: [app]
   restart: unless-stopped

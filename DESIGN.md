@@ -295,6 +295,15 @@ Celery's default way of running jobs in parallel does not support Windows, so ea
 
 The programs in Docker and those started with Python have separate users and uploads, but share the RabbitMQ queue and the Redis cache. They also use the same ports, so only one of the two can run at a time.
 
+**Release:** after every push to `master`, CI runs the checks, then builds the image, starts it, and stores it in the GitHub container registry. If any step fails, nothing is stored and the previous image stays the latest.
+
+- **The stored image is the tested one.** It is built once and stored by the same job. A second build could contain something different.
+- **Two names for each image:** `latest`, and the ID of the commit. The second one never moves, so it can be used to return to an older version.
+- **Unchanged layers are reused** from the last stored image. A change to the code only adds the small last layer, not the packages again.
+- **Pull requests** are built and started, but not stored.
+
+The images are not installed anywhere automatically, because there is no server. On a server, the remaining step would be to download the new image and restart the containers.
+
 ## Agent message contract
 
 The implementation is defined in `src/policy_qa/schemas.py`. Each JSONL event has the following envelope, validated by `Event`:
