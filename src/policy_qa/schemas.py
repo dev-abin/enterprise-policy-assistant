@@ -1,4 +1,4 @@
-"""Validated agent payloads. See DESIGN.md for the agent message contract."""
+"""Validated agent payloads."""
 
 from typing import Literal
 

@@ -36,7 +36,22 @@ The most common mistake is an unnecessary question back to the user. The quality
 - **Monitoring:** Prometheus metrics, alert rules, a Grafana dashboard, OpenTelemetry request traces in Tempo, and logs in Loki that link to those traces.
 - **Caching:** an optional Redis cache answers a repeated question without running the model.
 
-Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, Celery, RabbitMQ, and Streamlit. [DESIGN.md](DESIGN.md) explains the architecture and the reasons for the main decisions.
+Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, Celery, RabbitMQ, and Streamlit.
+
+## Why three agents
+
+Three agents need about four model calls per question, so two simpler versions were tested on the same 80 questions, twice each. The table shows the 40 held-out questions, which were not used to adjust the prompts.
+
+| Version | Correct of 40 | Unnecessary questions to the user | Model calls |
+|---|---:|---:|---:|
+| **Researcher, writer, verifier** | **32 and 31** | 6 and 3 | about 4 |
+| One agent that decides and writes, plus the verifier | 25 and 24 | 11 and 12 | about 2 |
+| One agent, no verifier | 25 and 26 | 11 and 9 | about 1 |
+
+- **Separate researcher and writer:** when one call had to decide and write, the model asked the user too many unnecessary questions.
+- **Verifier:** it did not raise the number of correct answers. It stays because it stopped one answer without policy support in each run of 80, and a wrong answer about a policy is worse than a slower one.
+
+The simpler versions also used a different prompt and searched with the user's own words, so the number of agents is not the only difference.
 
 ## Getting started
 
@@ -142,7 +157,7 @@ Each policy file starts with the groups that may read it, such as `Groups: hr`. 
 .\.venv\Scripts\python.exe scripts/manage_users.py remove lena
 ```
 
-Changes to users take effect immediately. Changes to a file in `data/policies/` take effect after a restart, and uploads do not need one. The [design document](DESIGN.md#sign-in-and-document-permissions) explains how access is enforced.
+Changes to users take effect immediately. Changes to a file in `data/policies/` take effect after a restart, and uploads do not need one. Restricted policies are removed before the search, so their text never reaches the model.
 
 ## Upload policies
 
@@ -174,7 +189,7 @@ An upload that keeps failing for a technical reason is given up after five attem
 .\.venv\Scripts\python.exe scripts/retry_failed.py
 ```
 
-The [design document](DESIGN.md#background-uploads) explains what happens after a crash or an outage.
+If a worker stops during a job, RabbitMQ gives the job to another worker, or keeps it until one starts. If RabbitMQ is unavailable, the upload is refused with status 503, and questions still work.
 
 ## HTTP API
 
@@ -215,7 +230,7 @@ By default, one question is answered at a time. To answer four, set `POLICY_API_
 [Environment]::SetEnvironmentVariable('OLLAMA_NUM_PARALLEL', '4', 'User')
 ```
 
-When too many questions arrive, the API replies with status 503 and a `Retry-After` header instead of making everyone wait. The [design document](DESIGN.md#http-api-and-backpressure) explains the limits and the load test results.
+When too many questions arrive, the API replies with status 503 and a `Retry-After` header instead of making everyone wait. The [load test](results/baselines/2026-12-26-load-test/README.md) shows the effect.
 
 ## Tests
 
@@ -256,7 +271,31 @@ The current version passes all 19 questions in the smaller sets. An [earlier rep
 
 ## Monitoring
 
-The app can publish metrics for Prometheus, send request traces to Tempo, and send logs to Loki. All of them are viewed in Grafana and run in Docker, together with the optional Redis cache and the RabbitMQ queue. The [monitoring guide](MONITORING.md) explains how to start them, how they work, and what to check on each page.
+The app can publish metrics for Prometheus, send request traces to Tempo, and send logs to Loki. All of them are viewed in Grafana and run in Docker, together with the optional Redis cache and the RabbitMQ queue.
+
+Enable them in `.env`:
+
+```dotenv
+POLICY_METRICS_ENABLED=true
+POLICY_TRACING_ENABLED=true
+POLICY_LOGS_ENABLED=true
+```
+
+To also use the cache, add `POLICY_CACHE_ENABLED=true`. Then start the services and the app:
+
+```powershell
+docker compose up -d --wait
+.\.venv\Scripts\python.exe scripts/serve_app.py
+```
+
+| Page | What it shows |
+|---|---|
+| [Dashboard](http://127.0.0.1:3000/d/policy-qa/policy-qa) | Outcomes, response times, cache, API load, and uploads |
+| [Request traces](http://127.0.0.1:3000/d/request-traces/request-traces) | Where the time went in a single question |
+| [Logs](http://127.0.0.1:3000/d/logs/logs) | Messages from the app, the API, and the worker |
+| [Alerts](http://127.0.0.1:9090/alerts) | The state of each alert rule. Notifications are not configured. |
+
+Metrics, traces, and logs never contain questions, answers, or policy text. The audit log in `results/traces/` does, including the text of restricted policies, so it is for operators only. After a wrong cached answer, clear the cache with `docker compose restart redis`.
 
 ## Project structure
 
