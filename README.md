@@ -20,12 +20,12 @@ flowchart LR
 
 | | Result | Evidence |
 |---|---|---|
-| Correct answers | 64 and 65 of 80 benchmark questions in two runs, with a local 4B model | [Quality report](results/baselines/2026-12-26-quality/README.md) |
-| Search | 94% of the needed policy sections are in the first three results | [Quality report](results/baselines/2026-12-26-quality/README.md#search) |
-| Overload | With 2.5 times more questions than it can answer, 95% of the accepted ones finish within about 25 seconds, instead of 133 without a limit | [Load test](results/baselines/2026-12-26-load-test/README.md) |
+| Correct answers | 64 and 65 of 80 benchmark questions in two runs, with a local 4B model | [Answer quality](#answer-quality) |
+| Search | 94% of the needed policy sections are in the first three results | [Search](#search) |
+| Overload | With 2.5 times more questions than it can answer, 95% of the accepted ones finish within about 25 seconds, instead of 133 without a limit | [Load test](#load-test) |
 | Restricted policies | Filtered out before the search, so their text never reaches the model | [Tests](tests/test_permissions.py) |
 
-The most common mistake is an unnecessary question back to the user. The quality report explains this and the other failures.
+The most common mistake is an unnecessary question back to the user. [Answer quality](#answer-quality) lists this and the other failures.
 
 ## Features
 
@@ -230,7 +230,7 @@ By default, one question is answered at a time. To answer four, set `POLICY_API_
 [Environment]::SetEnvironmentVariable('OLLAMA_NUM_PARALLEL', '4', 'User')
 ```
 
-When too many questions arrive, the API replies with status 503 and a `Retry-After` header instead of making everyone wait. The [load test](results/baselines/2026-12-26-load-test/README.md) shows the effect.
+When too many questions arrive, the API replies with status 503 and a `Retry-After` header instead of making everyone wait. The [load test](#load-test) shows the effect.
 
 ## Tests
 
@@ -250,7 +250,7 @@ The benchmark has 80 questions in everyday words. It scores the search, the veri
 .\.venv\Scripts\python.exe scripts/evaluate.py answers
 ```
 
-These use the tuning half of the questions. Add `--split test` for the held-out half, to confirm an improvement. The [quality report](results/baselines/2026-12-26-quality/README.md) explains the results and the remaining problems.
+These use the tuning half of the questions. Add `--split test` for the held-out half, to confirm an improvement.
 
 There are also three smaller sets:
 
@@ -267,7 +267,73 @@ There are also three smaller sets:
 
 All commands except the search score need Ollama. Results and traces are written to `results/`.
 
-The current version passes all 19 questions in the smaller sets. An [earlier report](results/error_analysis.md) covers the first version, which answered 7 of the 8 held-out questions correctly. See the [latency baseline](results/baselines/2026-12-25-qwen4b/README.md) for response times with one question at a time.
+The results below were measured on 26 December 2026 with prompt version 3. Version 4 changed one example in the researcher's prompt to reduce unnecessary questions, and the full benchmark has not been repeated since. The raw data, except for the load test, is in [results/baselines/](results/baselines/).
+
+### Questions and policies
+
+There are 21 fictional policies with 82 short sections. Some rules are similar on purpose: a lost laptop must be reported within 1 hour, a security incident within 15 minutes, and a personal data breach within 24 hours.
+
+| Benchmark category | Questions | What it tests |
+|---|---:|---|
+| `direct` | 40 | One section has the answer |
+| `multi` | 14 | Two or more facts, usually from two sections |
+| `ambiguous` | 8 | The assistant must ask for a missing detail first |
+| `missing` | 18 | No policy has the answer, although some mention the topic |
+
+Half of each category is for tuning, and the other half is held out to confirm an improvement. The expected facts are used only for scoring and never reach the agents.
+
+### Answer quality
+
+| Two runs of each half | Correct |
+|---|---:|
+| Tuning questions | 31 and 33 of 40 |
+| Held-out questions | 33 and 32 of 40 |
+
+The [three-agent comparison](#why-three-agents) used separate runs, so its numbers differ slightly. These are the 31 outcomes that were not correct, out of 160:
+
+| Outcome | Count |
+|---|---:|
+| Asked an unnecessary question | 14 |
+| Found no answer although a policy has one | 9 |
+| Listed every case instead of asking which one applies | 7 |
+| Answered although no policy covers the question | 1 |
+
+All answers were also read once. None contained an invented rule, number, or responsibility, but one left out a condition.
+
+The verifier was also tested alone, on 18 good drafts and 18 with a planted mistake. In three runs it accepted 16, 17, and 18 of the good ones, and rejected all the bad ones. Explaining its reasons before giving a verdict made it stricter, and clearer rules stopped it from rejecting good drafts. This did not measurably change the complete answers: the average went from 62.5 to 64.5 of 80, which is within the normal variation between runs.
+
+### Search
+
+These scores cover the 62 questions that the policies can answer, searched with the user's own words. The agents see the first three results.
+
+| Half | Needed sections in the first 3 results | In the first 10 |
+|---|---:|---:|
+| Tuning | 95% | 98% |
+| Held-out | 92% | 97% |
+
+Search caused only three of the wrong outcomes in the first run, so hybrid search or reranking could improve only a few answers.
+
+### Load test
+
+Questions arrived for 90 seconds, about 2.5 times faster than the model could answer them. The limit lets two more questions wait.
+
+| Questions at once | Scenario | Answered | Refused | Median | 95th percentile | Answered per minute |
+|---:|---|---:|---:|---:|---:|---:|
+| 1 | No limit | 31 | 0 | 75.8 s | 140.1 s | 7.8 |
+| 1 | Limit | 14 | 17 | 20.9 s | 25.7 s | 7.8 |
+| 4 | No limit | 60 | 0 | 74.2 s | 132.8 s | 15.8 |
+| 4 | Limit | 28 | 33 | 20.7 s | 25.1 s | 15.7 |
+| 4 | Limit and answer cache | 50 | 11 | 10.0 s | 22.8 s | 28.7 |
+
+The limit does not make the model faster. It does the same amount of work, but refuses the extra questions within milliseconds instead of letting everyone wait. To repeat the test, see `scripts/load_test.py --help`.
+
+With one question at a time, an earlier version took 8.8 seconds on average, and 98.8% of that was the model.
+
+### Limits of these results
+
+- The policies, questions, and expected facts were written together, so they are more consistent than real ones. Nobody else reviewed them.
+- The held-out questions are about the same policies, and their failures were read while the question set was checked. New documents and questions would be a fairer test.
+- Most load test scenarios ran once, with 31 to 61 questions, so the 95th percentiles are approximate. Only 12 different questions were used, which helps the cache.
 
 ## Monitoring
 
@@ -302,18 +368,18 @@ Metrics, traces, and logs never contain questions, answers, or policy text. The 
 | Path | Contents |
 |---|---|
 | `app.py`, `src/policy_qa/` | Streamlit app, HTTP API, sign-in, uploads, background worker, agents, workflow graph, retrieval, caching, metrics, and tracing |
-| `data/` | [Synthetic policies](data/README.md) and evaluation questions |
+| `data/` | Synthetic policies and evaluation questions |
 | `Dockerfile`, `compose.yaml` | The image of the app, and all services that run in Docker |
 | `monitoring/` | Prometheus, alert, Tempo, Loki, and Grafana configuration |
 | `scripts/` | Worker, retry of failed uploads, user management, data generation, evaluation, monitoring, cache measurement, and load test utilities |
 | `load/` | k6 load test script |
 | `docs/` | Screenshot for this page |
 | `tests/` | Automated tests |
-| `results/` | Evaluation results, latency baselines, and example traces |
+| `results/` | Raw evaluation results and example traces |
 
 ## Limitations
 
-- The bundled policies are synthetic, short, and free of conflicting versions.
+- The bundled policies are synthetic, short, and free of exceptions, tables, and conflicting versions.
 - User accounts are kept in a local file. There is no lockout after repeated wrong passwords, and connections are not encrypted, so the services listen only on this computer.
 - Uploads must be text files in the format above. PDF and Word files are not supported, and an uploaded policy can be replaced but not deleted.
 - Paused questions are held in memory and do not survive a restart.
