@@ -10,19 +10,22 @@ flowchart LR
     P -->|queries| G[Grafana<br/>port 3000]
     P --> R[Alert rules]
     A -->|sends spans| T[Tempo<br/>port 3200]
+    A -->|sends messages| L[Loki<br/>port 3100]
     T -->|traces| G
+    L -->|logs| G
 ```
 
 1. **The app** counts events in memory and publishes the current totals as a text page. It keeps no history.
 2. **Prometheus** reads that page every five seconds and stores each value with a timestamp. It also checks the alert rules.
 3. **Tempo** stores traces, which the app sends in the background with OpenTelemetry.
-4. **Grafana** draws the dashboard from Prometheus and shows traces from Tempo. It does not store either itself.
+4. **Loki** stores log messages, which the app also sends in the background with OpenTelemetry.
+5. **Grafana** draws the dashboard from Prometheus and shows traces from Tempo and logs from Loki. It does not store any of them itself.
 
-The app keeps working when monitoring is stopped. Traces from that time are lost, and the app logs a warning.
+The app keeps working when monitoring is stopped. Traces and logs from that time are lost, and the app prints a warning.
 
 ### Why Docker
 
-Prometheus, Tempo, Grafana, Redis, and RabbitMQ are separate programs, not Python packages, so `requirements.txt` cannot install them. They can run without Docker, but Docker makes the setup simpler:
+Prometheus, Tempo, Loki, Grafana, Redis, and RabbitMQ are separate programs, not Python packages, so `requirements.txt` cannot install them. They can run without Docker, but Docker makes the setup simpler:
 
 - One command starts them all, with nothing else to install or configure by hand.
 - [compose.yaml](compose.yaml) fixes their versions, so every machine runs the same setup.
@@ -34,24 +37,27 @@ The app and Ollama run directly on the computer, where the Python environment an
 
 | File | Purpose |
 |---|---|
-| `compose.yaml` | Starts Prometheus, Tempo, Grafana, the Redis cache, and the RabbitMQ queue in Docker |
+| `compose.yaml` | Starts Prometheus, Tempo, Loki, Grafana, the Redis cache, and the RabbitMQ queue in Docker |
 | `monitoring/prometheus.yml` | Which addresses to read, and how often |
 | `monitoring/alerts.yml` | Alert conditions |
 | `monitoring/tests/alerts.test.yml` | Alert tests, run in CI |
 | `monitoring/tempo.yaml` | Where Tempo receives and stores traces, and for how long |
+| `monitoring/loki.yaml` | Where Loki stores logs, and for how long |
 | `src/policy_qa/cache.py` | Keeps search results and answers in Redis |
 | `src/policy_qa/telemetry.py` | Creates spans in the app and sends them to Tempo |
-| `monitoring/grafana/provisioning/` | Connects Grafana to Prometheus and Tempo, and tells it where to find the dashboards |
+| `src/policy_qa/logs.py` | Sends the log messages of the app to Loki |
+| `monitoring/grafana/provisioning/` | Connects Grafana to Prometheus, Tempo, and Loki, and tells it where to find the dashboards |
 | `monitoring/grafana/dashboards/` | Dashboard panels and their queries |
 
 ## Start
 
-Docker Desktop must be running. Enable metrics and tracing in `.env`:
+Docker Desktop must be running. Enable metrics, tracing, and logs in `.env`:
 
 ```dotenv
 POLICY_METRICS_ENABLED=true
 POLICY_METRICS_PORT=8000
 POLICY_TRACING_ENABLED=true
+POLICY_LOGS_ENABLED=true
 ```
 
 To also keep search results and answers in Redis, add `POLICY_CACHE_ENABLED=true`.
@@ -81,6 +87,7 @@ Restart the app after changing its code. Streamlit reloads edited files while th
 | [RabbitMQ](http://127.0.0.1:15672) | Queues, waiting jobs, and connected workers. Sign in as `guest` with the password `guest`. | `documents` has one consumer for each running worker |
 | [Grafana dashboard](http://127.0.0.1:3000/d/policy-qa/policy-qa) | All the main numbers and charts together | Start here for a general view |
 | [Request traces](http://127.0.0.1:3000/d/request-traces/request-traces) | The steps of a single question | Find out why one question was slow or failed |
+| [Logs](http://127.0.0.1:3000/d/logs/logs) | Messages from the app, the API, and the worker | Warnings and errors, in the order they happened |
 
 Use Grafana for everyday viewing. Use Prometheus to find out why a panel is empty, try a query, or check an alert.
 
@@ -209,9 +216,37 @@ For other searches, sign in to Grafana and open [Explore](http://127.0.0.1:3000/
 
 Spans contain step names, durations, outcomes, token counts, error types, and the IDs of retrieved policy sections. Questions, policy text, answers, and error messages are never included.
 
-### Audit log and request traces
+## Logs
 
-The app keeps two records of each question:
+A log message says what happened at one moment. The [Logs](http://127.0.0.1:3000/d/logs/logs) page shows the messages of all processes together. Use **Process** to choose one of them, and **Show** to see only warnings and errors.
+
+| Message | Level | Logged when |
+|---|---|---|
+| `Question answered`, `abstained`, `cancelled`, or `paused` | Info | A question ends or waits for a reply |
+| `Question failed: ...` | Error | A question stops with an error of the given type |
+| `Invalid ... output in attempt ...` | Warning | An agent returned output in the wrong format |
+| `Question refused: ...` | Warning | The API was too busy |
+| `Sign-in refused: password` | Warning | The name or password was wrong |
+| `Cache unavailable: ...`, `Cache not updated: ...` | Warning | Redis did not respond |
+| `Upload ...: done`, `failed`, or `retried` | Info | The worker finished an upload, found a mistake in the file, or will try again |
+| `Upload ...: ...` with an error type | Warning | A technical problem stopped this attempt |
+| `Upload ...: abandoned` | Error | The upload was given up |
+
+**From a message to its trace:** select a message about a question, then **Show trace** under **Links**. The request traces page also lists the messages of the selected question below the timeline. Both work because each message contains the trace ID. Messages about uploads and sign-ins do not belong to a question, so they have no trace.
+
+Messages contain the run ID, but never questions, policy text, answers, or user names. Of an error, only the type is sent. The full error appears in the output of the program that had it. Only messages of the app itself are sent, not those of libraries such as Streamlit or Celery.
+
+To search the logs yourself, sign in to Grafana and open [Explore](http://127.0.0.1:3000/explore) with **Loki** as the data source. Example LogQL queries:
+
+| Query | Result |
+|---|---|
+| `{service_name="policy_api"}` | All messages from the API |
+| `{service_name=~"policy_.+"} \| detected_level="error"` | Errors in any process |
+| `{service_name=~"policy_.+"} \| policy_run_id="live-..."` | Messages about one question |
+
+## Audit log and request traces
+
+Apart from its log messages, the app keeps two records of each question:
 
 | | Audit log | Request trace |
 |---|---|---|
@@ -265,12 +300,13 @@ The `policy_cases` target is down whenever no evaluation run is active.
 docker compose down
 ```
 
-Prometheus and Tempo keep three days of data in Docker volumes. The cache is kept in memory only, so stopping it clears the cache. The upload queue is saved to a volume. Add `-v` to delete all of these volumes.
+Prometheus, Tempo, and Loki keep three days of data in Docker volumes. The cache is kept in memory only, so stopping it clears the cache. The upload queue is saved to a volume. Add `-v` to delete all of these volumes.
 
 ## Troubleshooting
 
 - **Empty dashboard:** check that the target is up in Prometheus, that the correct process is selected, and that the time range includes recent questions.
 - **No traces:** check that `POLICY_TRACING_ENABLED` is `true`, restart the app, and look for export warnings in its output.
+- **No logs:** check that `POLICY_LOGS_ENABLED` is `true` and restart the app. Loki needs about 20 seconds after it starts.
 - **No cache hits:** check that `POLICY_CACHE_ENABLED` is `true` and restart the app. Ask exactly the same question again; a rephrased question is usually a miss. Abstentions and answers that needed a clarification are not stored.
 - **Upload stays at waiting:** start `scripts/run_worker.py`. It also picks up uploads from before it was started.
 - **Upload failed with a technical problem:** look for `Upload` warnings in the output of the worker. After solving the problem, run `scripts/retry_failed.py`.

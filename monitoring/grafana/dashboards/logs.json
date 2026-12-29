@@ -1,0 +1,237 @@
+{
+  "uid": "logs",
+  "title": "Logs",
+  "tags": [
+    "policy-qa"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "refresh": "10s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "links": [
+    {
+      "title": "Policy QA dashboard",
+      "type": "link",
+      "url": "/d/policy-qa/policy-qa",
+      "icon": "dashboard"
+    },
+    {
+      "title": "Request traces",
+      "type": "link",
+      "url": "/d/request-traces/request-traces",
+      "icon": "dashboard"
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "service",
+        "label": "Process",
+        "type": "custom",
+        "query": "All : policy_.+, policy_app : policy_app, policy_api : policy_api, policy_worker : policy_worker, policy_cases : policy_cases",
+        "options": [
+          {
+            "selected": true,
+            "text": "All",
+            "value": "policy_.+"
+          },
+          {
+            "selected": false,
+            "text": "policy_app",
+            "value": "policy_app"
+          },
+          {
+            "selected": false,
+            "text": "policy_api",
+            "value": "policy_api"
+          },
+          {
+            "selected": false,
+            "text": "policy_worker",
+            "value": "policy_worker"
+          },
+          {
+            "selected": false,
+            "text": "policy_cases",
+            "value": "policy_cases"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "policy_.+"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "skipUrlSync": false
+      },
+      {
+        "name": "level",
+        "label": "Show",
+        "type": "custom",
+        "query": "All messages : .+, Warnings and errors : warn|error|fatal",
+        "options": [
+          {
+            "selected": true,
+            "text": "All messages",
+            "value": ".+"
+          },
+          {
+            "selected": false,
+            "text": "Warnings and errors",
+            "value": "warn|error|fatal"
+          }
+        ],
+        "current": {
+          "selected": true,
+          "text": "All messages",
+          "value": ".+"
+        },
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Messages by level",
+      "description": "Number of messages in each period. A rise in warn or error is worth a look at the messages below.",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "policy-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "policy-loki"
+          },
+          "queryType": "range",
+          "legendFormat": "{{detected_level}}",
+          "expr": "sum by (detected_level) (count_over_time({service_name=~\"$service\"} | detected_level=~\"$level\" [$__auto]))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No messages in this period.",
+          "decimals": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "stacking": {
+              "mode": "normal"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "info"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "warn"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "error"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "placement": "bottom",
+          "displayMode": "list"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "logs",
+      "title": "Messages",
+      "description": "Select a message to see its details. Show trace opens the timeline of the question that it belongs to.",
+      "gridPos": {
+        "h": 18,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
+      "datasource": {
+        "type": "loki",
+        "uid": "policy-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "policy-loki"
+          },
+          "queryType": "range",
+          "maxLines": 500,
+          "expr": "{service_name=~\"$service\"} | detected_level=~\"$level\""
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      }
+    }
+  ]
+}

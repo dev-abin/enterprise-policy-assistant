@@ -1,6 +1,7 @@
 """Use ChatOllama with policy-specific validation, repair retries, and tracing."""
 
 import json
+import logging
 import time
 
 from httpx import Timeout
@@ -12,6 +13,8 @@ from .config import load_settings
 from .limits import MAX_OUTPUT_REPAIRS
 from .prompts import SEARCH
 from .schemas import Search
+
+logger = logging.getLogger(__name__)
 
 
 def restrict_source_ids(output_schema, ids):
@@ -141,6 +144,12 @@ class Ollama:
                     outcome = "invalid"
                     payload["error"] = str(error)
                     telemetry.mark_error(span, error)
+                    logger.warning(
+                        "Invalid %s output in attempt %s: %s",
+                        role,
+                        attempt + 1,
+                        type(error).__name__,
+                    )
                     if attempt == MAX_OUTPUT_REPAIRS:
                         raise ValueError(
                             f"Invalid {role} output after repair: {error}"

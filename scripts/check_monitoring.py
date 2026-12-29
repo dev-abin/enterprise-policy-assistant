@@ -24,6 +24,7 @@ def main():
         for url in (
             "http://127.0.0.1:9090/-/ready",
             "http://127.0.0.1:3000/api/health",
+            "http://127.0.0.1:3100/ready",
             *(
                 ["http://127.0.0.1:8080/metrics"]
                 if args.job == "policy_api"

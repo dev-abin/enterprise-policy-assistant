@@ -38,6 +38,17 @@ services:
       retries: 12
       start_period: 30s
 
+  # No health check, because the image has no shell or other tool to run one.
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki.yaml"]
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ./monitoring/loki.yaml:/etc/loki.yaml:ro
+      - loki-data:/loki
+
   # Holds only data that can be rebuilt, so nothing is written to disk.
   redis:
     image: redis:8.12.2-alpine
@@ -88,6 +99,8 @@ services:
         condition: service_healthy
       tempo:
         condition: service_healthy
+      loki:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:3000/api/health"]
       interval: 5s
@@ -98,5 +111,6 @@ services:
 volumes:
   prometheus-data:
   tempo-data:
+  loki-data:
   rabbitmq-data:
   grafana-data:

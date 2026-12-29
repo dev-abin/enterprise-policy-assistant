@@ -83,6 +83,11 @@ jobs:
           image=$(docker compose config --images | grep '^grafana/tempo:')
           docker run --rm -v "$PWD/monitoring/tempo.yaml:/etc/tempo.yaml:ro" \
             "$image" -config.file=/etc/tempo.yaml -config.verify=true
+      - name: Check Loki config
+        run: |
+          image=$(docker compose config --images | grep '^grafana/loki:')
+          docker run --rm -v "$PWD/monitoring/loki.yaml:/etc/loki.yaml:ro" \
+            "$image" -config.file=/etc/loki.yaml -verify-config
       # Reuse the image pinned in compose.yaml so the versions cannot drift apart.
       - name: Check Prometheus config and alert rules
         run: |

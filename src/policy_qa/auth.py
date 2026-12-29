@@ -4,6 +4,7 @@ What a user may read is decided in retrieval.py.
 """
 
 import json
+import logging
 import os
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -13,6 +14,8 @@ import jwt
 from pydantic import BaseModel, ConfigDict
 
 from . import metrics
+
+logger = logging.getLogger(__name__)
 
 MIN_SECRET_LENGTH = 32
 MIN_PASSWORD_LENGTH = 12
@@ -71,6 +74,8 @@ class Users:
         correct = bcrypt.checkpw(given[:MAX_PASSWORD_BYTES], stored)
         if not account or not correct or len(given) > MAX_PASSWORD_BYTES:
             metrics.AUTH_REFUSED.labels("password").inc()
+            # Not the name: people sometimes type their password into that field.
+            logger.warning("Sign-in refused: password")
             return None
         return User(name=name, groups=account["groups"])
 

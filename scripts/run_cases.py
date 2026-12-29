@@ -15,7 +15,7 @@ from policy_qa.llm import Ollama
 from policy_qa.metrics import ensure_metrics_server
 from policy_qa.retrieval import PolicyIndex
 from policy_qa.service import Run
-from policy_qa.telemetry import ensure_tracing
+from policy_qa.telemetry import ensure_telemetry
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +47,7 @@ def main():
         )
     if args.metrics_port is not None:
         ensure_metrics_server(args.metrics_port)
-    ensure_tracing("policy_cases")
+    ensure_telemetry("policy_cases")
     index, llm = PolicyIndex(cache=open_cache()), Ollama(args.model)
     fixture = ROOT / "data" / (args.split + ".jsonl")
     records = [json.loads(line) for line in fixture.read_text().splitlines()]

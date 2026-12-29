@@ -33,7 +33,7 @@ The most common mistake is an unnecessary question back to the user. The quality
 - **Policy uploads:** editors add or replace policies while the app is running. A Celery worker processes them in the background, with RabbitMQ as the queue.
 - **HTTP API:** a FastAPI service that limits concurrent questions and refuses extra ones quickly when it is busy.
 - **Bounded execution:** searches, corrections, clarifications, and output repairs all have fixed limits.
-- **Monitoring:** Prometheus metrics, alert rules, a Grafana dashboard, and OpenTelemetry request traces in Tempo.
+- **Monitoring:** Prometheus metrics, alert rules, a Grafana dashboard, OpenTelemetry request traces in Tempo, and logs in Loki that link to those traces.
 - **Caching:** an optional Redis cache answers a repeated question without running the model.
 
 Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, Celery, RabbitMQ, and Streamlit. [DESIGN.md](DESIGN.md) explains the architecture and the reasons for the main decisions.
@@ -218,7 +218,7 @@ The current version passes all 19 questions in the smaller sets. An [earlier rep
 
 ## Monitoring
 
-The app can publish metrics for Prometheus and send request traces to Tempo. Both are viewed in Grafana, and all three run in Docker, together with the optional Redis cache and the RabbitMQ queue. The [monitoring guide](MONITORING.md) explains how to start them, how they work, and what to check on each page.
+The app can publish metrics for Prometheus, send request traces to Tempo, and send logs to Loki. All of them are viewed in Grafana and run in Docker, together with the optional Redis cache and the RabbitMQ queue. The [monitoring guide](MONITORING.md) explains how to start them, how they work, and what to check on each page.
 
 ## Project structure
 
@@ -226,7 +226,7 @@ The app can publish metrics for Prometheus and send request traces to Tempo. Bot
 |---|---|
 | `app.py`, `src/policy_qa/` | Streamlit app, HTTP API, sign-in, uploads, background worker, agents, workflow graph, retrieval, caching, metrics, and tracing |
 | `data/` | [Synthetic policies](data/README.md) and evaluation questions |
-| `monitoring/` | Prometheus, alert, Tempo, and Grafana configuration |
+| `monitoring/` | Prometheus, alert, Tempo, Loki, and Grafana configuration |
 | `scripts/` | Worker, retry of failed uploads, user management, data generation, evaluation, monitoring, cache measurement, and load test utilities |
 | `load/` | k6 load test script |
 | `docs/` | Screenshot for this page |

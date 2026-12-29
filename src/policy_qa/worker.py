@@ -27,6 +27,7 @@ from .retrieval import (
     load_embedding_model,
     parse_policy,
 )
+from .telemetry import ensure_telemetry
 from .uploads import Uploads
 
 logger = logging.getLogger(__name__)
@@ -126,6 +127,8 @@ def process(uploads, embed, upload_id):
         metrics.DOCUMENT_WAIT.observe(waited.total_seconds())
     metrics.DOCUMENT_DURATION.observe(time.perf_counter() - started)
     metrics.DOCUMENTS.labels(outcome).inc()
+    level = logging.ERROR if outcome == "abandoned" else logging.INFO
+    logger.log(level, "Upload %s: %s", upload_id, outcome)
     return outcome
 
 
@@ -172,6 +175,7 @@ def prepare(**_):
     """Open the uploads file and load the embedding model before taking jobs."""
     global _uploads, _embed
     settings = load_settings()
+    ensure_telemetry("policy_worker")
     _uploads = Uploads(settings.uploads_file)
     _embed = partial(embed_policy, embedding=load_embedding_model(ROOT))
     metrics.DOCUMENTS_UNFINISHED.set_function(lambda: len(_uploads.unfinished()))

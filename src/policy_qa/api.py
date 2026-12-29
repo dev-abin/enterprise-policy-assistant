@@ -21,7 +21,7 @@ from .llm import Ollama
 from .retrieval import InvalidPolicy, PolicyIndex
 from .schemas import Clarification, Evidence, HumanReply
 from .service import Run
-from .telemetry import ensure_tracing
+from .telemetry import ensure_telemetry
 from .uploads import MAX_BYTES, Upload, check_upload, open_uploads
 from .worker import enqueue
 
@@ -64,7 +64,7 @@ async def lifespan(app):
         settings.auth_secret.get_secret_value(), settings.token_minutes
     )
     app.state.users = Users(settings.users_file)
-    ensure_tracing("policy_api")
+    ensure_telemetry("policy_api")
     app.state.cache = open_cache()
     app.state.uploads = open_uploads()
     app.state.index = PolicyIndex(cache=app.state.cache, uploads=app.state.uploads)

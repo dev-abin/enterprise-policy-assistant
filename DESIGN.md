@@ -111,6 +111,14 @@ The trade-off is that Tempo has no tools for judging answer quality. The audit l
 
 Both [Langfuse](https://langfuse.com/integrations/native/opentelemetry) and [LangSmith](https://docs.langchain.com/langsmith/trace-with-opentelemetry) accept OpenTelemetry data, so either can be added without replacing the existing spans. Langfuse would need the exporter changed from gRPC to HTTP. Prompt and answer text, which spans currently exclude, would also have to be included to make full use of either tool.
 
+### Logs
+
+The app sends its log messages to Loki with OpenTelemetry, which adds the ID of the current trace to each message. This links a message to the timeline of its question.
+
+- **Sent directly:** Loki accepts OpenTelemetry data, so no separate log collector is needed. A collector would be useful for reading the output of programs that cannot send logs themselves.
+- **Loki instead of Elasticsearch:** Loki runs as one container in the same Grafana. It indexes only a few labels, not the text of each message, so it needs less memory but is slower for searching text in large amounts of logs.
+- **Chosen messages only:** the messages of libraries are not sent, and errors are reduced to their type, because both can contain questions or policy text. The disadvantage is that the stack trace is only in the output of the program.
+
 ### Caching
 
 Redis can keep two kinds of results. Both are off by default and are enabled with `POLICY_CACHE_ENABLED`.

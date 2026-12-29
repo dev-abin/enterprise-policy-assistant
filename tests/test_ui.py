@@ -77,7 +77,7 @@ def app(monkeypatch, signed_in=True):
     FakeUsers.accounts = {"maya": (), "asha": ("hr",)}
     monkeypatch.setattr(ui, "Users", FakeUsers)
     monkeypatch.setattr(ui, "ensure_metrics_server", lambda: None)
-    monkeypatch.setattr(ui, "ensure_tracing", lambda service: None)
+    monkeypatch.setattr(ui, "ensure_telemetry", lambda service: None)
     monkeypatch.setattr(ui, "open_cache", lambda: None)
     monkeypatch.setattr(ui, "Run", FakeRun)
     monkeypatch.setattr(

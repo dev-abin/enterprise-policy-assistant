@@ -11,11 +11,18 @@ from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.trace import Link, Status, StatusCode
 
 from .config import load_settings
+from .logs import ensure_logging
 
 _lock = Lock()
 _provider = None
 # Records nothing until tracing is enabled.
 _tracer = trace.NoOpTracer()
+
+
+def ensure_telemetry(service_name):
+    """Start sending traces and logs, each only if it is enabled."""
+    ensure_tracing(service_name)
+    ensure_logging(service_name)
 
 
 def ensure_tracing(service_name):

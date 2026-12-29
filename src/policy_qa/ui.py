@@ -11,7 +11,7 @@ from .llm import Ollama
 from .metrics import ensure_metrics_server
 from .retrieval import ROOT, InvalidPolicy, PolicyIndex, load_policies
 from .service import Run
-from .telemetry import ensure_tracing
+from .telemetry import ensure_telemetry
 from .uploads import EDITORS, check_upload, open_uploads
 from .worker import enqueue
 
@@ -122,7 +122,7 @@ def main():
     """Render the policy chat UI and handle questions and clarification replies."""
     st.set_page_config(page_title="Enterprise Policy Assistant", layout="wide")
     ensure_metrics_server()
-    ensure_tracing("policy_app")
+    ensure_telemetry("policy_app")
     st.title("Enterprise Policy Assistant")
     st.caption(
         "Ask about company policies. The assistant will request clarification when needed."

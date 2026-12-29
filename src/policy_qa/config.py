@@ -37,6 +37,12 @@ class Settings(BaseModel):
         min_length=1,
         validation_alias="POLICY_TRACING_ENDPOINT",
     )
+    logs_enabled: bool = Field(False, validation_alias="POLICY_LOGS_ENABLED")
+    logs_endpoint: str = Field(
+        "http://127.0.0.1:3100/otlp/v1/logs",
+        min_length=1,
+        validation_alias="POLICY_LOGS_ENDPOINT",
+    )
     cache_enabled: bool = Field(False, validation_alias="POLICY_CACHE_ENABLED")
     cache_ttl_seconds: int = Field(
         3600, gt=0, validation_alias="POLICY_CACHE_TTL_SECONDS"

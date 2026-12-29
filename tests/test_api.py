@@ -59,7 +59,7 @@ def server(monkeypatch, tmp_path):
     llm = SimpleNamespace(model="fake", digest="one", settings=Settings())
     monkeypatch.setattr(service, "ROOT", tmp_path)
     monkeypatch.setattr(service, "Agents", lambda *args: agents)
-    monkeypatch.setattr(api, "ensure_tracing", lambda name: None)
+    monkeypatch.setattr(api, "ensure_telemetry", lambda name: None)
     monkeypatch.setattr(api, "PolicyIndex", lambda cache, uploads: index)
     monkeypatch.setattr(api, "open_uploads", lambda: None)
     monkeypatch.setattr(api, "Ollama", lambda: llm)

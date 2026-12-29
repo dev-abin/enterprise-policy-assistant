@@ -1,3 +1,4 @@
+import logging
 import time
 import uuid
 from pathlib import Path
@@ -20,6 +21,8 @@ from .prompts import PROMPT_VERSION
 from .retrieval import ROOT
 from .schemas import CachedAnswer, HumanReply
 from .traces import Trace
+
+logger = logging.getLogger(__name__)
 
 
 class Run:
@@ -186,6 +189,10 @@ class Run:
         )
         self.state = self.graph.get_state(self.config).values
 
+    def _log(self, level, message, detail):
+        """Log a message with the run ID, which also names the audit log file."""
+        logger.log(level, message, detail, extra={"fields": {"policy.run_id": self.id}})
+
     def _traced_invoke(self, name, work):
         """Record one trace per start or resume, linked to the part before it."""
         attributes = {**self._attributes, "policy.outcome": "error"}
@@ -205,10 +212,12 @@ class Run:
         try:
             work()
             outcome = "paused" if self.pending else self.state["final"]["status"]
+            self._log(logging.INFO, "Question %s", outcome)
             return self.state
         except Exception as error:
             self.failed = True
             self.pending = None
+            self._log(logging.ERROR, "Question failed: %s", type(error).__name__)
             self.trace.emit(
                 "orchestrator",
                 "user",

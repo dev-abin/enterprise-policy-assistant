@@ -305,7 +305,7 @@ def server(monkeypatch, tmp_path, uploads):
     monkeypatch.setattr(service, "ROOT", tmp_path)
     monkeypatch.setattr(service, "Agents", TalkativeAgents)
     monkeypatch.setattr(TalkativeAgents, "clarify_first", False)
-    monkeypatch.setattr(api, "ensure_tracing", lambda name: None)
+    monkeypatch.setattr(api, "ensure_telemetry", lambda name: None)
     monkeypatch.setattr(api, "open_cache", lambda: None)
     monkeypatch.setattr(api, "open_uploads", lambda: uploads)
     monkeypatch.setattr(api, "PolicyIndex", lambda **options: Index(ROOT, **options))
@@ -471,6 +471,8 @@ def test_real_worker_and_queue(monkeypatch, uploads):
             "POLICY_QUEUE_URL": url,
             "POLICY_UPLOADS_FILE": str(uploads.path),
             "POLICY_METRICS_ENABLED": "false",
+            "POLICY_TRACING_ENABLED": "false",
+            "POLICY_LOGS_ENABLED": "false",
         },
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

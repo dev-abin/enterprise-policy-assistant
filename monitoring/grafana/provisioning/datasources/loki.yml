@@ -1,0 +1,16 @@
+apiVersion: 1
+datasources:
+  - name: Loki
+    uid: policy-loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    editable: false
+    jsonData:
+      # Link each message to the trace of its question.
+      derivedFields:
+        - name: Trace
+          matcherType: label
+          matcherRegex: trace_id
+          url: /d/request-traces/request-traces?var-trace=$${__value.raw}
+          urlDisplayLabel: Show trace

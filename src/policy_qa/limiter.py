@@ -1,10 +1,13 @@
 """Limit how many questions run and wait at once, and turn the rest away."""
 
 import asyncio
+import logging
 import time
 from contextlib import asynccontextmanager
 
 from . import metrics
+
+logger = logging.getLogger(__name__)
 
 
 class Overloaded(Exception):
@@ -42,6 +45,7 @@ class Limiter:
         """Queue for a slot. Refusing at once is kinder than a wait that will fail."""
         if self._waiting >= self.max_waiting:
             metrics.API_REJECTED.labels("queue_full").inc()
+            logger.warning("Question refused: queue_full")
             raise Overloaded
         self._waiting += 1
         metrics.API_WAITING.set(self._waiting)
@@ -49,6 +53,7 @@ class Limiter:
             await asyncio.wait_for(self._slots.acquire(), self.wait_seconds)
         except TimeoutError:
             metrics.API_REJECTED.labels("wait_timeout").inc()
+            logger.warning("Question refused: wait_timeout")
             raise Overloaded from None
         finally:
             self._waiting -= 1

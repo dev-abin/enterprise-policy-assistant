@@ -81,7 +81,7 @@ def attack(monkeypatch, tmp_path):
     monkeypatch.setattr(service, "ROOT", tmp_path)
     monkeypatch.setattr(service, "Agents", TalkativeAgents)
     monkeypatch.setattr(TalkativeAgents, "clarify_first", False)
-    monkeypatch.setattr(api, "ensure_tracing", lambda name: None)
+    monkeypatch.setattr(api, "ensure_telemetry", lambda name: None)
     monkeypatch.setattr(api, "open_cache", lambda: index.cache)
     monkeypatch.setattr(api, "PolicyIndex", lambda cache, uploads: index)
     monkeypatch.setattr(api, "Ollama", lambda: llm)
