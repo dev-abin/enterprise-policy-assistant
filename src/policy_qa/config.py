@@ -27,6 +27,10 @@ class Settings(BaseModel):
     seed: int = Field(42, validation_alias="POLICY_SEED")
     keep_alive: str = Field("10m", min_length=1, validation_alias="POLICY_KEEP_ALIVE")
     timeout_seconds: float = Field(180, gt=0, validation_alias="POLICY_TIMEOUT_SECONDS")
+    # Who can connect to the API and the metrics: only this computer by default.
+    bind_address: str = Field(
+        "127.0.0.1", min_length=1, validation_alias="POLICY_BIND_ADDRESS"
+    )
     metrics_enabled: bool = Field(False, validation_alias="POLICY_METRICS_ENABLED")
     metrics_port: int = Field(
         8000, ge=1, le=65535, validation_alias="POLICY_METRICS_PORT"

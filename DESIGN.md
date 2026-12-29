@@ -278,6 +278,23 @@ A second worker did not halve the time, because creating the vectors already use
 
 Celery's default way of running jobs in parallel does not support Windows, so each worker handles one job at a time. Start another worker for more. Replaced versions stay in the uploads file. SQLite and the index in memory suit one computer; several servers would need a shared database such as PostgreSQL and a vector database server.
 
+### Running in Docker
+
+`docker compose --profile app up` starts the chat page, the API, and the worker next to the services they use. Running them directly with Python still works and is easier during development.
+
+| Decision | Reason |
+|---|---|
+| One image for all three programs | They share the same code and packages, so only the start command differs. They cannot end up on different versions. |
+| Ollama stays outside Docker | It is already installed with its models, and Docker Desktop on a Mac gives containers no access to the GPU |
+| A profile for the three programs | Without `--profile app`, only the supporting services start, so the programs can be run with Python instead |
+| Users and uploads in a Docker volume | The programs share these files, and SQLite's locks are not reliable on a Windows folder that is shared with a container |
+| The embedding model is part of the image | A new container does not have to download it first |
+| No secrets in the image | `.dockerignore` allows only the files that the programs need. The settings are read from `.env` when a container starts. |
+| The programs do not run as administrator | A mistake in the app then has less effect inside the container |
+| Ports open to this computer only | Connections are not encrypted |
+
+The programs in Docker and those started with Python have separate users and uploads, but share the RabbitMQ queue and the Redis cache. They also use the same ports, so only one of the two can run at a time.
+
 ## Agent message contract
 
 The implementation is defined in `src/policy_qa/schemas.py`. Each JSONL event has the following envelope, validated by `Event`:

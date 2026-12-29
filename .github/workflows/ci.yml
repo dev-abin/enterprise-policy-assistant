@@ -61,6 +61,21 @@ jobs:
           key: embeddings-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
       - run: python -m pytest -q
 
+  # The API is not started, because it needs Ollama.
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker compose build app
+      - name: Start the chat page and the worker
+        run: |
+          docker compose up -d --wait app worker
+          timeout 60 sh -c 'until docker compose logs worker | grep "ready\."; do sleep 1; done'
+      - name: Show logs
+        if: failure()
+        run: docker compose logs app worker
+
   monitoring:
     runs-on: ubuntu-latest
     timeout-minutes: 5

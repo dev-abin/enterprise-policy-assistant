@@ -152,7 +152,10 @@ def ensure_metrics_server(port=None):
     settings = load_settings()
     if port is None and not settings.metrics_enabled:
         return
-    address = ("127.0.0.1", port if port is not None else settings.metrics_port)
+    address = (
+        settings.bind_address,
+        port if port is not None else settings.metrics_port,
+    )
     with _lock:
         if _server is not None:
             if address != _address:

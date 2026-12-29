@@ -1,6 +1,75 @@
 name: policy-qa-monitoring
 
+# Shared by the app, the API, and the worker, which start only with --profile app.
+x-policy: &policy
+  image: enterprise-policy-assistant
+  build: .
+  profiles: [app]
+  restart: unless-stopped
+  init: true
+  env_file:
+    - path: .env
+      required: false
+  # These replace the values in .env, which are meant for running without Docker.
+  environment:
+    OLLAMA_HOST: http://host.docker.internal:11434
+    POLICY_TRACING_ENDPOINT: http://tempo:4317
+    POLICY_LOGS_ENDPOINT: http://loki:3100/otlp/v1/logs
+    POLICY_REDIS_URL: redis://redis:6379/0
+    POLICY_QUEUE_URL: amqp://guest:guest@rabbitmq:5672//
+    POLICY_USERS_FILE: /data/users.json
+    POLICY_UPLOADS_FILE: /data/uploads.sqlite3
+    POLICY_METRICS_PORT: 8000
+    POLICY_WORKER_METRICS_PORT: 8002
+    POLICY_API_PORT: 8080
+    # Accept connections from outside the container. The ports below are still
+    # open to this computer only.
+    POLICY_BIND_ADDRESS: 0.0.0.0
+    STREAMLIT_SERVER_ADDRESS: 0.0.0.0
+    # Without this, Streamlit asks an outside service for the public IP address.
+    STREAMLIT_BROWSER_SERVER_ADDRESS: 127.0.0.1
+  extra_hosts:
+    - host.docker.internal:host-gateway
+  volumes:
+    - policy-data:/data
+    - audit-log:/app/results/traces
+  depends_on:
+    redis:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+
 services:
+  app:
+    <<: *policy
+    ports:
+      - "127.0.0.1:8501:8501"
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8501/_stcore/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  api:
+    <<: *policy
+    command: ["python", "scripts/serve_api.py"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8080/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  worker:
+    <<: *policy
+    command: ["python", "scripts/run_worker.py"]
+    ports:
+      - "127.0.0.1:8002:8002"
+
   prometheus:
     image: prom/prometheus:v3.16.0
     restart: unless-stopped
@@ -109,6 +178,8 @@ services:
       start_period: 20s
 
 volumes:
+  policy-data:
+  audit-log:
   prometheus-data:
   tempo-data:
   loki-data:

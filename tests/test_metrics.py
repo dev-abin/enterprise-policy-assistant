@@ -99,7 +99,9 @@ def test_exporter_reuses_listener_and_requires_restart_for_port_change(monkeypat
     monkeypatch.setattr(
         metrics,
         "load_settings",
-        lambda: SimpleNamespace(metrics_enabled=True, metrics_port=8000),
+        lambda: SimpleNamespace(
+            metrics_enabled=True, metrics_port=8000, bind_address="127.0.0.1"
+        ),
     )
     monkeypatch.setattr(
         metrics,

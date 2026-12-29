@@ -40,7 +40,7 @@ Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, Celery, RabbitMQ, and 
 
 ## Getting started
 
-You need Python 3.12, [Ollama](https://ollama.com), and about 5 GB of disk space. Docker is needed only for uploads, caching, and monitoring. The results above were measured with Python 3.12.10 and Ollama 0.40.15 on Windows, with an 8 GB NVIDIA GPU. The model uses about 4 GB of GPU memory. Its ID in `ollama list` was `d8b0f5e9760c`; a different ID means that the model has been updated since.
+You need Python 3.12, [Ollama](https://ollama.com), and about 5 GB of disk space. Docker is needed only for uploads, caching, and monitoring, or to [run everything in Docker](#run-everything-in-docker) without installing Python. The results above were measured with Python 3.12.10 and Ollama 0.40.15 on Windows, with an 8 GB NVIDIA GPU. The model uses about 4 GB of GPU memory. Its ID in `ollama list` was `d8b0f5e9760c`; a different ID means that the model has been updated since.
 
 With Ollama running, on Windows in PowerShell:
 
@@ -71,6 +71,36 @@ cp .env.example .env
 Open [http://127.0.0.1:8501](http://127.0.0.1:8501) and sign in as one of the demo users, whose passwords are in `.runtime/demo-users.txt`. The first question downloads about 79 MB of embedding weights, which later runs reuse.
 
 The other commands in this guide are written for PowerShell. On macOS or Linux, use `.venv/bin/python` instead of `.\.venv\Scripts\python.exe`.
+
+### Run everything in Docker
+
+This starts the chat page, the API, the upload worker, and all the services they use. Only Ollama runs outside Docker, so install it and run `ollama pull qwen3.5:4b` first. The image needs about 1.6 GB of disk space.
+
+Copy `.env.example` to `.env`, build the image, and create a secret for the API. Save the secret in `.env` as `POLICY_AUTH_SECRET`:
+
+```powershell
+docker compose build app
+docker compose run --rm --no-deps app python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Start everything, add the demo users, and show their passwords:
+
+```powershell
+docker compose --profile app up -d --wait
+docker compose exec app python scripts/manage_users.py demo
+docker compose exec app cat .runtime/demo-users.txt
+```
+
+Save the passwords, because this file is deleted together with the container. The chat page is at [http://127.0.0.1:8501](http://127.0.0.1:8501) and the API at [http://127.0.0.1:8080/docs](http://127.0.0.1:8080/docs). The first question takes longer, because Ollama has to load the model.
+
+| Task | Command |
+|---|---|
+| Use a new version of the code | `docker compose --profile app up -d --build --wait` |
+| Run another command of this guide | `docker compose exec app python scripts/...` |
+| Read the output of a program | `docker compose logs app`, `api`, or `worker` |
+| Stop everything | `docker compose --profile app down` |
+
+Users, uploads, and the audit log are kept in Docker volumes, separate from those of a Python installation. Stop the programs in one place before starting them in the other, because both use the same ports. On Linux, Ollama must also accept connections from Docker, which it does not by default. See `OLLAMA_HOST` in the [Ollama FAQ](https://docs.ollama.com/faq).
 
 ### Example questions
 
@@ -185,7 +215,7 @@ When too many questions arrive, the API replies with status 503 and a `Retry-Aft
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The tests use a mocked model, so Ollama is not required. One test needs Redis and one needs RabbitMQ. They are skipped unless `POLICY_TEST_REDIS_URL` and `POLICY_TEST_QUEUE_URL` are set. The RabbitMQ test uses the queues of the address it is given, so use a separate virtual host, not the one of the app. [CI](.github/workflows/ci.yml) runs them on pull requests and pushes to `master`, together with lint and monitoring configuration checks.
+The tests use a mocked model, so Ollama is not required. One test needs Redis and one needs RabbitMQ. They are skipped unless `POLICY_TEST_REDIS_URL` and `POLICY_TEST_QUEUE_URL` are set. The RabbitMQ test uses the queues of the address it is given, so use a separate virtual host, not the one of the app. [CI](.github/workflows/ci.yml) runs them on pull requests and pushes to `master`, together with lint, a build and start of the Docker image, and monitoring configuration checks.
 
 ## Evaluation
 
@@ -226,6 +256,7 @@ The app can publish metrics for Prometheus, send request traces to Tempo, and se
 |---|---|
 | `app.py`, `src/policy_qa/` | Streamlit app, HTTP API, sign-in, uploads, background worker, agents, workflow graph, retrieval, caching, metrics, and tracing |
 | `data/` | [Synthetic policies](data/README.md) and evaluation questions |
+| `Dockerfile`, `compose.yaml` | The image of the app, and all services that run in Docker |
 | `monitoring/` | Prometheus, alert, Tempo, Loki, and Grafana configuration |
 | `scripts/` | Worker, retry of failed uploads, user management, data generation, evaluation, monitoring, cache measurement, and load test utilities |
 | `load/` | k6 load test script |

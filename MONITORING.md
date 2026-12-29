@@ -31,13 +31,13 @@ Prometheus, Tempo, Loki, Grafana, Redis, and RabbitMQ are separate programs, not
 - [compose.yaml](compose.yaml) fixes their versions, so every machine runs the same setup.
 - Their configuration is loaded from `monitoring/`, and their data stays in Docker volumes, separate from the project.
 
-The app and Ollama run directly on the computer, where the Python environment and models are already installed. Inside a container, `localhost` means the container itself, so Prometheus reaches the app through `host.docker.internal`.
+Ollama runs directly on the computer, where its models are installed. The app can run there too, or in Docker. Inside a container, `localhost` means the container itself, so Prometheus reaches the app through `host.docker.internal`. This works for both, because the app uses the same ports in Docker.
 
 ### Files
 
 | File | Purpose |
 |---|---|
-| `compose.yaml` | Starts Prometheus, Tempo, Loki, Grafana, the Redis cache, and the RabbitMQ queue in Docker |
+| `compose.yaml` | Starts Prometheus, Tempo, Loki, Grafana, the Redis cache, and the RabbitMQ queue in Docker, and optionally the app itself |
 | `monitoring/prometheus.yml` | Which addresses to read, and how often |
 | `monitoring/alerts.yml` | Alert conditions |
 | `monitoring/tests/alerts.test.yml` | Alert tests, run in CI |
@@ -68,6 +68,8 @@ Then start the monitoring stack and the app:
 docker compose up -d --wait
 .\.venv\Scripts\python.exe scripts/serve_app.py
 ```
+
+To run the app in Docker as well, use `docker compose --profile app up -d --wait` instead of both commands.
 
 `serve_app.py` starts the metrics endpoint immediately. With `streamlit run app.py`, the endpoint starts when the first browser session connects.
 
@@ -297,10 +299,12 @@ The `policy_cases` target is down whenever no evaluation run is active.
 ## Stop
 
 ```powershell
-docker compose down
+docker compose --profile app down
 ```
 
-Prometheus, Tempo, and Loki keep three days of data in Docker volumes. The cache is kept in memory only, so stopping it clears the cache. The upload queue is saved to a volume. Add `-v` to delete all of these volumes.
+This also stops the app if it runs in Docker.
+
+Prometheus, Tempo, and Loki keep three days of data in Docker volumes. The cache is kept in memory only, so stopping it clears the cache. The upload queue is saved to a volume. Add `-v` to delete all volumes, including the users and uploads of the app in Docker.
 
 ## Troubleshooting
 
@@ -308,6 +312,7 @@ Prometheus, Tempo, and Loki keep three days of data in Docker volumes. The cache
 - **No traces:** check that `POLICY_TRACING_ENABLED` is `true`, restart the app, and look for export warnings in its output.
 - **No logs:** check that `POLICY_LOGS_ENABLED` is `true` and restart the app. Loki needs about 20 seconds after it starts.
 - **No cache hits:** check that `POLICY_CACHE_ENABLED` is `true` and restart the app. Ask exactly the same question again; a rephrased question is usually a miss. Abstentions and answers that needed a clarification are not stored.
+- **The API or worker keeps restarting in Docker:** run `docker compose logs api worker`. The API needs `POLICY_AUTH_SECRET` and a running Ollama.
 - **Upload stays at waiting:** start `scripts/run_worker.py`. It also picks up uploads from before it was started.
 - **Upload failed with a technical problem:** look for `Upload` warnings in the output of the worker. After solving the problem, run `scripts/retry_failed.py`.
 - **Outdated or incorrect cached answer:** run `docker compose restart redis` to clear the cache.

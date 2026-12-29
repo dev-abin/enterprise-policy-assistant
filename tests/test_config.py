@@ -17,6 +17,8 @@ def test_missing_file_uses_defaults():
     settings = config.load_settings()
     assert settings.model == "qwen3.5:4b"
     assert settings.context_tokens == 4096
+    # Other computers can connect only if this is changed on purpose.
+    assert settings.bind_address == "127.0.0.1"
 
 
 def test_root_file_independent_of_cwd_and_precedence(monkeypatch, tmp_path):

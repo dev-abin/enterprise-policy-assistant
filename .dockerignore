@@ -1,0 +1,9 @@
+# Only these files go into the image. Secrets, user data, and results stay out.
+*
+!.streamlit
+!app.py
+!data/policies
+!requirements.txt
+!scripts
+!src
+**/__pycache__

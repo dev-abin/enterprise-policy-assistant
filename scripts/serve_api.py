@@ -1,4 +1,4 @@
-"""Run the HTTP API on this computer only."""
+"""Run the HTTP API, by default for this computer only."""
 
 import sys
 from pathlib import Path
@@ -11,4 +11,5 @@ import uvicorn
 from policy_qa.config import load_settings
 
 if __name__ == "__main__":
-    uvicorn.run("policy_qa.api:app", host="127.0.0.1", port=load_settings().api_port)
+    settings = load_settings()
+    uvicorn.run("policy_qa.api:app", host=settings.bind_address, port=settings.api_port)
