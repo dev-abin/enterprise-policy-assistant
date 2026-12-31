@@ -75,8 +75,10 @@ def answer(record, policies, llm):
         run.start(record["question"])
         clarified = bool(run.pending)
         asked = run.pending["question"] if run.pending else None
-        if run.pending and record.get("reply"):
-            run.resume(record["reply"])
+        # "if_asked" answers a question that the assistant should not need to ask.
+        reply = record.get("reply") or record.get("if_asked")
+        if run.pending and reply:
+            run.resume(reply)
         row.update(
             clarified=clarified,
             asked=asked,
@@ -99,11 +101,15 @@ def answer(record, policies, llm):
 
 
 def summarize_answers(rows):
-    """Count the outcomes, and how often the search had found what was needed."""
+    """Count the outcomes, the unnecessary questions, and the successful searches."""
     answerable = [r for r in rows if r["category"] != "missing"]
     return {
         "questions": len(rows),
         "correct": sum(r["outcome"] == "correct" for r in rows),
+        "unneeded_questions": sum(r.get("unneeded_question", False) for r in rows),
+        "correct_without_unneeded_question": sum(
+            r["outcome"] == "correct" and not r["unneeded_question"] for r in rows
+        ),
         "outcomes": dict(Counter(r["outcome"] for r in rows).most_common()),
         "sources_found": f"{sum(r.get('found_sources', False) for r in answerable)}/{len(answerable)}",
         "correct_by_category": {
@@ -189,6 +195,8 @@ def main():
     else:
         llm = Ollama()
         report.update(model=llm.model, digest=llm.digest, prompt_version=PROMPT_VERSION)
+        if args.target == "answers":
+            report["verify_answers"] = llm.settings.verify_answers
         task, summarize = answer, summarize_answers
         if args.target == "verifier":
             task, summarize = review, summarize_reviews

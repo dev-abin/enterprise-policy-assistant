@@ -1,6 +1,6 @@
-"""System prompts for the three agents and the researcher's retrieval step."""
+"""System prompts for the agents and the researcher's retrieval step."""
 
-PROMPT_VERSION = "4"
+PROMPT_VERSION = "6"
 
 BASE = """You answer questions about company policies using supplied evidence.
 
@@ -25,6 +25,8 @@ TASK
 Call search_documents exactly once with k=3. Choose a concise query covering
 the original question and confirmed user scope. If reviewer feedback identifies
 a specific evidence gap, target that gap. Preserve relevant policy terms.
+If earlier_queries is present, those searches missed something: use different
+words, aimed at the gaps in researcher_assessment.
 Do not assume a missing user circumstance when composing the query.
 
 OUTPUT
@@ -49,15 +51,17 @@ DECISION RULES
    one is meant before answering a question about "my claim".
 3. Do not clarify an already explicit scope or ask the user for policy facts.
    A request to compare policy types can be answered as a comparison.
-4. Otherwise choose write. Include only relevant source IDs. If evidence lacks
+4. Choose search if no section covers a requested fact, but a section with
+   other wording could exist. Name the missing fact in gaps. Never choose search
+   if earlier_queries is present: you have already searched again.
+5. Otherwise choose write. Include only relevant source IDs. If evidence lacks
    a requested fact, describe that gap so the writer can abstain. A missing fact
    is not a missing user circumstance. Search rank does not prove relevance.
 
 OUTPUT
-Return only JSON matching the supplied Research schema. Always include a
-clarification object. For write, use question="Not required",
-interpretation="", options=[]. For clarify, state the current interpretation,
-the actual question, and the available choices. Do not invent policy answers.
+Return only JSON matching the supplied Research schema. For write and search, set
+clarification to null. For clarify, state the current interpretation, the
+actual question, and the available choices. Do not invent policy answers.
 """
 )
 
@@ -129,8 +133,7 @@ OUTPUT
 Return only JSON matching the supplied Review schema. Keep feedback concrete:
 identify the issue and relevant source IDs, or briefly confirm support. Do not
 invent claims about searches or other actions absent from your inputs.
-Always include a clarification object. Unless verdict is clarify, use
-question="Not required", interpretation="", options=[]. For clarify, state
-the current interpretation, actual question and available choices.
+Unless verdict is clarify, set clarification to null. For clarify, state the
+current interpretation, actual question and available choices.
 """
 )

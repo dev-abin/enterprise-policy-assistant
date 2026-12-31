@@ -87,7 +87,7 @@ def test_case_and_spaces_are_ignored_but_wording_is_not(workflow):
 
 
 @pytest.mark.parametrize(
-    "change", ["policies", "access", "model", "settings", "prompts"]
+    "change", ["policies", "access", "model", "settings", "verifier", "prompts"]
 )
 def test_any_change_behind_the_answer_runs_the_agents(workflow, monkeypatch, change):
     workflow.ask()
@@ -99,12 +99,15 @@ def test_any_change_behind_the_answer_runs_the_agents(workflow, monkeypatch, cha
         workflow.llm.digest = "two"
     elif change == "settings":
         workflow.llm.settings = Settings(POLICY_TEMPERATURE=0.5)
+    elif change == "verifier":
+        workflow.llm.settings = Settings(POLICY_VERIFY_ANSWERS=True)
     else:
         monkeypatch.setattr(cache_module, "PROMPTS_HASH", "edited")
     assert workflow.ask()[1]
 
 
-def test_unverified_answer_is_not_stored(workflow):
+def test_rejected_answer_is_not_stored(workflow):
+    workflow.llm.settings = Settings(POLICY_VERIFY_ANSWERS=True)
     workflow.agents.verdict = "abstain"
     run, _ = workflow.ask()
     assert run.state["final"]["status"] == "abstained"

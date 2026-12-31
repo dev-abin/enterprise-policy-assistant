@@ -41,14 +41,17 @@ class Research(StrictModel):
     scope_check: str = Field(
         description="Briefly identify the policy types in evidence and whether the user has specified the applicable type. If not, state the missing user detail before choosing an action."
     )
-    action: Literal["write", "clarify"]
+    action: Literal["write", "search", "clarify"]
     source_ids: list[str]
     gaps: list[str]
-    clarification: Clarification = Field(
-        default_factory=lambda: Clarification(
-            interpretation="", question="Not required", options=[]
-        )
-    )
+    clarification: Clarification | None
+
+    @model_validator(mode="after")
+    def check_clarification(self):
+        """Require a question when the user must be asked."""
+        if self.action == "clarify" and self.clarification is None:
+            raise ValueError("The clarify action requires a clarification object")
+        return self
 
 
 class Draft(StrictModel):
@@ -69,11 +72,14 @@ class Review(StrictModel):
     feedback: str
     verdict: Literal["accept", "retrieve", "revise", "clarify", "abstain"]
     source_ids: list[str]
-    clarification: Clarification = Field(
-        default_factory=lambda: Clarification(
-            interpretation="", question="Not required", options=[]
-        )
-    )
+    clarification: Clarification | None
+
+    @model_validator(mode="after")
+    def check_clarification(self):
+        """Require a question when the user must be asked."""
+        if self.verdict == "clarify" and self.clarification is None:
+            raise ValueError("The clarify verdict requires a clarification object")
+        return self
 
 
 class HumanReply(StrictModel):
@@ -98,7 +104,7 @@ class Final(StrictModel):
 
 
 class CachedAnswer(StrictModel):
-    """Hold a verified answer that can be reused for the same question."""
+    """Hold an accepted answer that can be reused for the same question."""
 
     run_id: str
     final: Final

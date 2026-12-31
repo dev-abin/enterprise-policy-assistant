@@ -27,6 +27,8 @@ class Settings(BaseModel):
     seed: int = Field(42, validation_alias="POLICY_SEED")
     keep_alive: str = Field("10m", min_length=1, validation_alias="POLICY_KEEP_ALIVE")
     timeout_seconds: float = Field(180, gt=0, validation_alias="POLICY_TIMEOUT_SECONDS")
+    # Let a third agent check every draft against the policy before it is shown.
+    verify_answers: bool = Field(False, validation_alias="POLICY_VERIFY_ANSWERS")
     # Who can connect to the API and the metrics: only this computer by default.
     bind_address: str = Field(
         "127.0.0.1", min_length=1, validation_alias="POLICY_BIND_ADDRESS"

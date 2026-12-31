@@ -40,19 +40,23 @@ def unsupported_numbers(answer, *texts):
 def score_answer(record, result):
     """Name the outcome of one question: "correct", or what went wrong first.
 
+    An unnecessary question to the user is noted separately, because the final
+    answer can still be right.
+
     The checks are simple rules. They do not notice every false statement, so
     answers must be read as well.
     """
     final, needed = result["final"], record["sources"]
     evidence = {e["chunk_id"]: e["text"] for e in result["evidence"]}
     score = {
+        "unneeded_question": result["clarified"] and not record.get("reply"),
         "found_sources": not needed or set(needed) <= set(evidence),
         "missing_facts": [],
         "unsupported_numbers": [],
     }
     if final is None:
-        # Still waiting for a reply that the question set does not have.
-        return {"outcome": "unneeded_question", **score}
+        # It is waiting for a reply that the question set does not have.
+        return {"outcome": "still_asking", **score}
     if final["status"] == "abstained":
         outcome = "correct" if record.get("abstain") else "not_answered"
         return {"outcome": outcome, **score}
@@ -64,7 +68,7 @@ def score_answer(record, result):
     score["unsupported_numbers"] = unsupported_numbers(
         final["answer"],
         record["question"],
-        record.get("reply", ""),
+        record.get("reply") or record.get("if_asked", ""),
         *(evidence.get(source, "") for source in final["source_ids"]),
     )
     if score["unsupported_numbers"]:

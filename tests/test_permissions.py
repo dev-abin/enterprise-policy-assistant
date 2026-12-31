@@ -36,8 +36,8 @@ class TalkativeAgents(Agents):
         self.policies = policies
 
     def research(self, state):
-        result, _ = super().research(state)
-        return result, self.policies.search(state["question"], k=100)
+        result, _, query = super().research(state)
+        return result, self.policies.search(state["question"], k=100), query
 
     def write(self, state):
         return Draft(

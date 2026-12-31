@@ -1,4 +1,4 @@
-"""Keep search results and verified answers in Redis.
+"""Keep search results and accepted answers in Redis.
 
 The cache is optional and may fail at any time without failing a question.
 """
@@ -18,7 +18,13 @@ from .config import load_settings
 logger = logging.getLogger(__name__)
 
 PROMPTS_HASH = hashlib.sha256(Path(prompts.__file__).read_bytes()).hexdigest()
-GENERATION_SETTINGS = {"context_tokens", "output_tokens", "temperature", "seed"}
+GENERATION_SETTINGS = {
+    "context_tokens",
+    "output_tokens",
+    "temperature",
+    "seed",
+    "verify_answers",
+}
 
 
 def _hash(text):

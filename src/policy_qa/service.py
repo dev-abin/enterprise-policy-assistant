@@ -73,7 +73,9 @@ class Run:
                 },
             },
         )
-        self.graph = build_graph(Agents(llm, policies, self.trace), self.trace)
+        self.graph = build_graph(
+            Agents(llm, policies, self.trace), self.trace, llm.settings.verify_answers
+        )
         self.config = {
             "configurable": {"thread_id": self.id},
             "recursion_limit": GRAPH_STEP_LIMIT,
@@ -123,7 +125,7 @@ class Run:
         )
 
     def _answer(self, question):
-        """Reuse a verified answer to the same question, or run the agents."""
+        """Reuse a stored answer to the same question, or run the agents."""
         key = None
         if self._cache:
             key = answer_key(
@@ -136,6 +138,7 @@ class Run:
                 "question": question,
                 "scope": "",
                 "evidence": [],
+                "queries": [],
                 "feedback": "",
                 "clarifications": 0,
                 "corrections": 0,
@@ -171,7 +174,7 @@ class Run:
             "evidence": evidence,
             "final": entry.final.model_dump(),
         }
-        # The original run holds the evidence, draft, and review for this answer.
+        # The original run holds the evidence and the draft for this answer.
         self.trace.emit(
             "orchestrator",
             "orchestrator",

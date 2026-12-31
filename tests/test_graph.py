@@ -3,9 +3,17 @@ from types import SimpleNamespace
 import pytest
 from langgraph.types import Command
 
+from policy_qa.agents import Agents as RealAgents
 from policy_qa.config import Settings
 from policy_qa.graph import ABSTENTION, build_graph
-from policy_qa.schemas import Clarification, Draft, HumanReply, Research, Review
+from policy_qa.schemas import (
+    Clarification,
+    Draft,
+    HumanReply,
+    Research,
+    Review,
+    Search,
+)
 from policy_qa.traces import Trace
 
 EVIDENCE = [
@@ -33,19 +41,23 @@ class Agents:
     def research(self, state):
         self.calls.append(("researcher", state.get("scope")))
         needs = self.always_clarify or (self.clarify and not state.get("scope"))
-        return Research(
-            scope_check="test",
-            action="clarify" if needs else "write",
-            source_ids=[],
-            gaps=[],
-            clarification=Clarification(
-                interpretation="Claim unspecified",
-                question="Which claim?",
-                options=["Travel", "Medical"],
-            )
-            if needs
-            else Clarification(interpretation="", question="Not required", options=[]),
-        ), EVIDENCE
+        return (
+            Research(
+                scope_check="test",
+                action="clarify" if needs else "write",
+                source_ids=[],
+                gaps=[],
+                clarification=Clarification(
+                    interpretation="Claim unspecified",
+                    question="Which claim?",
+                    options=["Travel", "Medical"],
+                )
+                if needs
+                else None,
+            ),
+            EVIDENCE,
+            "travel claim",
+        )
 
     def write(self, state):
         self.calls.append(("writer", state.get("feedback")))
@@ -62,12 +74,13 @@ class Agents:
             verdict=self.verdict,
             feedback="Check evidence.",
             source_ids=[],
+            clarification=None,
         )
 
 
-def setup(tmp_path, agents):
+def setup(tmp_path, agents, verify=True):
     trace = Trace(tmp_path / "trace.jsonl", "test")
-    graph = build_graph(agents, trace)
+    graph = build_graph(agents, trace, verify)
     config = {"configurable": {"thread_id": "test"}, "recursion_limit": 25}
     initial = {
         "question": "When?",
@@ -87,6 +100,71 @@ def test_clear_question_finishes_without_interrupt(tmp_path):
     assert result["final"]["status"] == "answered"
     assert [x[0] for x in agents.calls] == ["researcher", "writer", "verifier"]
     assert sum(e["kind"] == "final" for e in trace.events) == 1
+
+
+def test_without_verifier_the_draft_is_the_answer(tmp_path):
+    agents = Agents(verdict="abstain")
+    graph, trace, config, state = setup(tmp_path, agents, verify=False)
+    result = graph.invoke(state, config)
+    assert result["final"]["status"] == "answered"
+    assert [x[0] for x in agents.calls] == ["researcher", "writer"]
+    assert not any(e["kind"] == "review" for e in trace.events)
+
+
+@pytest.mark.parametrize("clarify", [False, True])
+def test_searching_again_is_bounded(tmp_path, clarify):
+    agents = Agents(clarify=clarify)
+    research = agents.research
+
+    def always_search_again(state):
+        result, evidence, query = research(state)
+        if result.action == "write":
+            result = result.model_copy(update={"action": "search"})
+        return result, evidence, query
+
+    agents.research = always_search_again
+    graph, _trace, config, state = setup(tmp_path, agents, verify=False)
+    result = graph.invoke(state, config)
+    if clarify:
+        assert result["__interrupt__"]
+        reply = Command(resume={"action": "correct", "text": "Travel"})
+        result = graph.invoke(reply, config)
+    # The writer then works with what was found, or says that there is no answer.
+    assert result["final"]["status"] == "answered"
+    assert result["searches"] == 2
+
+
+def test_second_search_keeps_the_first_evidence_and_sees_its_query(tmp_path):
+    other = {**EVIDENCE[0], "chunk_id": "expenses/medical"}
+    found = iter([EVIDENCE, [EVIDENCE[0], other]])
+    seen = []
+
+    class LLM:
+        def search_call(self, context, trace):
+            seen.append(context.get("earlier_queries"))
+            return Search(query=f"query {len(seen)}")
+
+        def structured(self, role, prompt, context, schema, trace):
+            if schema is Draft:
+                assert "earlier_queries" not in context
+                return Draft(
+                    answer="Both.", source_ids=["expenses/medical"], abstain=False
+                )
+            return Research(
+                scope_check="clear",
+                action="write" if len(seen) == 2 else "search",
+                source_ids=[],
+                gaps=["medical deadline"],
+                clarification=None,
+            )
+
+    index = SimpleNamespace(search=lambda query, k: next(found))
+    agents = RealAgents(LLM(), index, Trace(tmp_path / "agents.jsonl", "test"))
+    graph, _trace, config, state = setup(tmp_path, agents, verify=False)
+    result = graph.invoke(state, config)
+    assert seen == [None, ["query 1"]]
+    assert result["evidence"] == [EVIDENCE[0], other]
+    assert result["final"]["status"] == "answered"
 
 
 def test_pause_resume_uses_same_run_and_scope(tmp_path):
@@ -129,6 +207,7 @@ def test_corrections_are_bounded(tmp_path, verdict):
     )
 
 
+@pytest.mark.parametrize("verify", [True, False])
 @pytest.mark.parametrize(
     "draft_update",
     [
@@ -137,11 +216,11 @@ def test_corrections_are_bounded(tmp_path, verdict):
         {"source_ids": []},
     ],
 )
-def test_invalid_citations_cannot_be_accepted(tmp_path, draft_update):
+def test_invalid_citations_cannot_be_accepted(tmp_path, draft_update, verify):
     agents = Agents()
     write = agents.write
     agents.write = lambda state: write(state).model_copy(update=draft_update)
-    graph, _trace, config, state = setup(tmp_path, agents)
+    graph, _trace, config, state = setup(tmp_path, agents, verify)
     result = graph.invoke(state, config)
     assert result["final"]["status"] == "abstained"
     assert not any(x[0] == "verifier" for x in agents.calls)
@@ -227,6 +306,7 @@ def test_abstention_does_not_publish_unverified_diagnostics(tmp_path):
         verdict="abstain",
         feedback="No search was performed. This is an unverified process claim.",
         source_ids=[],
+        clarification=None,
     )
     graph, trace, config, state = setup(tmp_path, agents)
     result = graph.invoke(state, config)
@@ -261,3 +341,16 @@ def test_tool_failure_is_error_not_abstention(tmp_path):
     assert run.failed
     assert run.trace.events[-1]["kind"] == "error"
     assert not any(e["kind"] == "final" for e in run.trace.events)
+
+
+@pytest.mark.parametrize(
+    "schema,fields",
+    [
+        (Research, {"action": "clarify", "gaps": []}),
+        (Review, {"verdict": "clarify", "feedback": ""}),
+    ],
+)
+def test_clarifying_requires_a_question(schema, fields):
+    fields = {"scope_check": "unclear", "source_ids": [], **fields}
+    with pytest.raises(ValueError, match="requires a clarification object"):
+        schema(clarification=None, **fields)

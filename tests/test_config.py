@@ -48,6 +48,7 @@ def test_root_file_independent_of_cwd_and_precedence(monkeypatch, tmp_path):
         ("POLICY_TEMPERATURE", "-1"),
         ("POLICY_TEMPERATURE", "nan"),
         ("POLICY_TIMEOUT_SECONDS", "0"),
+        ("POLICY_VERIFY_ANSWERS", "sometimes"),
         ("POLICY_MODEL", " "),
     ],
 )

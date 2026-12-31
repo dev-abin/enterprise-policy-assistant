@@ -29,6 +29,7 @@ def exporter(monkeypatch):
 @pytest.fixture
 def workflow(mock_ollama, tmp_path):  # noqa: F811
     llm, _requests, responses = mock_ollama
+    llm.settings = llm.settings.model_copy(update={"verify_answers": True})
     index = SimpleNamespace(corpus_hash="corpus", search=lambda query, k: EVIDENCE)
     return Run(llm, index, trace_dir=tmp_path), responses
 
@@ -54,13 +55,12 @@ SEARCH = {
     },
     "load_duration": 1_500_000_000,
 }
-NO_CLARIFICATION = {"interpretation": "", "question": "Not required", "options": []}
 WRITE = reply(
     scope_check="travel",
     action="write",
     source_ids=["expenses/travel"],
     gaps=[],
-    clarification=NO_CLARIFICATION,
+    clarification=None,
 )
 CLARIFY = reply(
     scope_check="unclear",
@@ -79,7 +79,7 @@ ACCEPT = reply(
     verdict="accept",
     feedback="",
     source_ids=["expenses/travel"],
-    clarification=NO_CLARIFICATION,
+    clarification=None,
 )
 
 

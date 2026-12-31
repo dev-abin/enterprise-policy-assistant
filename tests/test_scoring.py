@@ -89,7 +89,9 @@ def result(answer="Within 30 days.", status="answered", sources=("a/b",), **chan
         (RECORD, result("Within 30 days, or 60 days."), "unsupported_number"),
         (RECORD, result(sources=["a/c"], answer="60 days"), "incomplete"),
         (RECORD, result("30 days", status="abstained"), "not_answered"),
-        (RECORD, result(final=None), "unneeded_question"),
+        (RECORD, result(final=None, clarified=True), "still_asking"),
+        (RECORD, result(clarified=True), "correct"),
+        (RECORD, result("Soon.", clarified=True), "incomplete"),
         ({**RECORD, "reply": "x"}, result(), "did_not_ask"),
         ({**RECORD, "reply": "x"}, result(clarified=True), "correct"),
         ({**RECORD, "sources": ["a/b", "a/c"]}, result(), "missing_citation"),
@@ -105,6 +107,26 @@ def test_outcome_of_an_answer(record, given, outcome):
     assert score_answer(record, given)["outcome"] == outcome
 
 
+@pytest.mark.parametrize(
+    "record,clarified,unneeded",
+    [
+        (RECORD, False, False),
+        (RECORD, True, True),
+        ({**RECORD, "reply": "x"}, True, False),
+    ],
+)
+def test_unneeded_question_is_noted_separately(record, clarified, unneeded):
+    score = score_answer(record, result(clarified=clarified))
+    assert score["unneeded_question"] is unneeded
+    assert score["outcome"] == "correct"
+
+
+def test_number_from_the_users_reply_is_supported():
+    record = {**RECORD, "if_asked": "It costs 90 euros."}
+    given = result("Within 30 days for 90 euros.", clarified=True)
+    assert score_answer(record, given)["outcome"] == "correct"
+
+
 def test_score_shows_whether_the_search_was_the_problem():
     record = {**RECORD, "sources": ["a/x"]}
     assert not score_answer(record, result(status="abstained"))["found_sources"]
@@ -116,7 +138,10 @@ def test_benchmark_question_is_consistent(record):
     assert bool(record.get("abstain")) == (record["category"] == "missing")
     assert bool(record["sources"]) == (record["category"] != "missing")
     assert ("reply" in record) == (record["category"] == "ambiguous")
+    assert not ("reply" in record and "if_asked" in record)
     for accepted in record["facts"]:
+        # The reply describes the user's situation and must not give the answer away.
+        assert not any(contains(record.get("if_asked", ""), w) for w in accepted)
         assert any(contains(text, wording) for wording in accepted), accepted
 
 

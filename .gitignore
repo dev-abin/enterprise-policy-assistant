@@ -17,6 +17,7 @@ __pycache__/
 /results/benchmark-*.json
 /results/traces/*.jsonl
 /results/baselines/*load-test/**/*.json
+/results/load-test-*/
 !/results/eval-agents.json
 !/results/traces/success.jsonl
 !/results/traces/clarification.jsonl

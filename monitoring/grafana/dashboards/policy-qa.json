@@ -590,7 +590,7 @@
         "type": "prometheus",
         "uid": "policy-prometheus"
       },
-      "description": "Model calls by agent, including repairs. A question normally needs two researcher calls, one writer call, and one verifier call.",
+      "description": "Model calls by agent, including repairs. A question normally needs two researcher calls and one writer call. Searching again adds two researcher calls, and the optional verifier adds one call.",
       "gridPos": {
         "x": 0,
         "y": 16,
@@ -676,7 +676,7 @@
         "type": "prometheus",
         "uid": "policy-prometheus"
       },
-      "description": "Lookups for new questions since the process started. Hit: a verified answer was reused and no agent ran. Miss: the agents ran. Error: the stored answer could not be read, so the agents ran. All are 0 when caching is disabled.",
+      "description": "Lookups for new questions since the process started. Hit: a stored answer was reused and no agent ran. Miss: the agents ran. Error: the stored answer could not be read, so the agents ran. All are 0 when caching is disabled.",
       "gridPos": {
         "x": 0,
         "y": 24,

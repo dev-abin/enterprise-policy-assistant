@@ -20,6 +20,7 @@ class State(TypedDict, total=False):
     question: str
     scope: str
     evidence: list[dict]
+    queries: list[str]
     research: dict
     draft: dict
     feedback: str
@@ -30,8 +31,11 @@ class State(TypedDict, total=False):
     final: dict
 
 
-def build_graph(agents, trace):
-    """Build the agent workflow with in-memory checkpoints for pause and resume."""
+def build_graph(agents, trace, verify=False):
+    """Build the agent workflow with in-memory checkpoints for pause and resume.
+
+    With verify, a third agent also checks each draft against the policy.
+    """
 
     def abstain(reason, update=None, *, answer=ABSTENTION):
         """Prepare an unsupported-answer response and route to completion."""
@@ -62,18 +66,24 @@ def build_graph(agents, trace):
             goto="clarify",
         )
 
-    def research_node(state) -> Command[Literal["writer", "clarify", "finish"]]:
+    def research_node(
+        state,
+    ) -> Command[Literal["researcher", "writer", "clarify", "finish"]]:
         """Gather evidence within the search budget and select the next step."""
         if state["searches"] >= MAX_SEARCHES:
             return abstain("The bounded search budget was exhausted.")
-        result, evidence = agents.research(state)
+        result, evidence, query = agents.research(state)
         update = {
             "evidence": evidence,
+            "queries": [*state.get("queries", []), query],
             "research": result.model_dump(),
             "searches": state["searches"] + 1,
         }
         if result.action == "clarify":
             return clarification_route(state, result.clarification, update)
+        # Leave one search for after a reply, in case the user must still be asked.
+        if result.action == "search" and update["searches"] < MAX_SEARCHES - 1:
+            return Command(update=update, goto="researcher")
         return Command(update=update, goto="writer")
 
     def clarify_node(state) -> Command[Literal["researcher", "finish"]]:
@@ -100,6 +110,7 @@ def build_graph(agents, trace):
                 "clarifications": state["clarifications"] + 1,
                 "draft": {},
                 "evidence": [],
+                "queries": [],
                 "research": {},
                 "feedback": "",
             },
@@ -107,14 +118,17 @@ def build_graph(agents, trace):
         )
 
     def writer_node(state):
-        """Draft an answer and send it to the verifier."""
+        """Draft an answer from the evidence."""
         result = agents.write(state)
         return {"draft": result.model_dump()}
 
-    def verifier_node(
+    def check_node(
         state,
     ) -> Command[Literal["researcher", "writer", "clarify", "finish"]]:
-        """Check citations and route the review within the correction limit."""
+        """Check the citations, and the meaning if there is a verifier.
+
+        A rejected draft goes back within the correction limit.
+        """
         draft = state["draft"]
         valid = {e["chunk_id"] for e in state["evidence"]}
         cited = set(re.findall(r"\[([^\]]+/[^\]]+)\]", draft["answer"]))
@@ -136,6 +150,8 @@ def build_graph(agents, trace):
                 "review",
                 {"verdict": verdict, "feedback": feedback, "source_ids": []},
             )
+        elif not verify:
+            verdict, feedback = "accept", ""
         else:
             review = agents.verify(state)
             verdict, feedback = review.verdict, review.feedback
@@ -178,10 +194,10 @@ def build_graph(agents, trace):
     graph.add_node("researcher", research_node)
     graph.add_node("clarify", clarify_node)
     graph.add_node("writer", writer_node)
-    graph.add_node("verifier", verifier_node)
+    graph.add_node("check", check_node)
     graph.add_node("finish", finish_node)
 
     graph.add_edge(START, "researcher")
-    graph.add_edge("writer", "verifier")
+    graph.add_edge("writer", "check")
     graph.add_edge("finish", END)
     return graph.compile(checkpointer=InMemorySaver())

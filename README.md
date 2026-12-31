@@ -10,37 +10,41 @@ Ask a question about company policies and get an answer with its source. The ass
 ```mermaid
 flowchart LR
     Q[Question] --> R[Researcher<br/>finds the policy]
-    R --> W[Writer<br/>drafts an answer]
-    W --> V[Verifier<br/>checks it against the policy]
-    V --> A[Answer with source]
+    R -->|enough found| W[Writer<br/>answers from the policy]
+    W --> C[Code<br/>checks the sources]
+    C --> A[Answer with source]
+    R -.->|something missing| R
     R -.->|unclear question| U[Asks the user]
     U -.-> R
-    V -.->|problem found| W
+    C -.->|invalid source| W
 ```
 
 | | Result | Evidence |
 |---|---|---|
-| Correct answers | 64 and 65 of 80 benchmark questions in two runs, with a local 4B model | [Answer quality](#answer-quality) |
+| Correct answers | 67 and 66 of 80 benchmark questions in two runs, with a local 4B model | [Answer quality](#answer-quality) |
 | Search | 94% of the needed policy sections are in the first three results | [Search](#search) |
-| Overload | With 2.5 times more questions than it can answer, 95% of the accepted ones finish within about 25 seconds, instead of 133 without a limit | [Load test](#load-test) |
+| Overload | When questions arrive 1.8 times faster than it can answer them, 95% of the accepted ones finish within about 20 seconds, instead of 76 without a limit | [Load test](#load-test) |
 | Restricted policies | Filtered out before the search, so their text never reaches the model | [Tests](tests/test_permissions.py) |
 
-The most common mistake is an unnecessary question back to the user. [Answer quality](#answer-quality) lists this and the other failures.
+The most common mistakes are listing every case instead of asking which one applies, and an unnecessary question back to the user. [Answer quality](#answer-quality) lists these and the other failures.
 
 ## Features
 
 - **Document permissions:** users sign in, and each search covers only the policies that their groups may read.
 - **Policy uploads:** editors add or replace policies while the app is running. A Celery worker processes them in the background, with RabbitMQ as the queue.
 - **HTTP API:** a FastAPI service that limits concurrent questions and refuses extra ones quickly when it is busy.
+- **Optional verifier:** a third agent can check every draft against the policy before the user sees it.
 - **Bounded execution:** searches, corrections, clarifications, and output repairs all have fixed limits.
 - **Monitoring:** Prometheus metrics, alert rules, a Grafana dashboard, OpenTelemetry request traces in Tempo, and logs in Loki that link to those traces.
 - **Caching:** an optional Redis cache answers a repeated question without running the model.
 
 Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, Celery, RabbitMQ, and Streamlit.
 
-## Why three agents
+## Why two agents
 
-Three agents need about four model calls per question, so two simpler versions were tested on the same 80 questions, twice each. The table shows the 40 held-out questions, which were not used to adjust the prompts.
+The number of agents was decided by testing on the same 80 questions.
+
+**The researcher and the writer are separate.** When one agent had to decide and write, it asked the user too many unnecessary questions. The table shows the 40 held-out questions, which were not used to adjust the prompts, in two runs of an earlier version:
 
 | Version | Correct of 40 | Unnecessary questions to the user | Model calls |
 |---|---:|---:|---:|
@@ -48,14 +52,23 @@ Three agents need about four model calls per question, so two simpler versions w
 | One agent that decides and writes, plus the verifier | 25 and 24 | 11 and 12 | about 2 |
 | One agent, no verifier | 25 and 26 | 11 and 9 | about 1 |
 
-- **Separate researcher and writer:** when one call had to decide and write, the model asked the user too many unnecessary questions.
-- **Verifier:** it did not raise the number of correct answers. It stays because it stopped one answer without policy support in each run of 80, and a wrong answer about a policy is worse than a slower one.
-
 The simpler versions also used a different prompt and searched with the user's own words, so the number of agents is not the only difference.
+
+**The verifier is optional.** Without it, the score stayed the same and answers were about 40% faster. **The researcher can search again** once, with other words, when the first search missed something. These are all 80 questions, with four at once:
+
+| Version | Correct of 80 | Median time |
+|---|---:|---:|
+| Researcher, writer, verifier | 62 | 11.8 s |
+| Researcher, writer | 62 | 7.6 s |
+| **Researcher that can search again, writer** | **67 and 66** | 7.7 and 7.4 s |
+
+The second search rarely finds a new section. It mostly helps the assistant to say that no policy covers a question, instead of answering anyway. Those questions take longer: about 5 instead of 3 seconds, one at a time.
+
+Code always checks that the cited sources exist, but not that the answer says the same as the policy. Where a wrong answer is expensive, turn on the verifier with `POLICY_VERIFY_ANSWERS=true`. Tested alone, it [rejected all 18 drafts with a planted mistake](#verifier). It has not been measured on all 80 questions together with searching again.
 
 ## Getting started
 
-You need Python 3.12, [Ollama](https://ollama.com), and about 5 GB of disk space. Docker is needed only for uploads, caching, and monitoring, or to [run everything in Docker](#run-everything-in-docker) without installing Python. The results above were measured with Python 3.12.10 and Ollama 0.40.15 on Windows, with an 8 GB NVIDIA GPU. The model uses about 4 GB of GPU memory. Its ID in `ollama list` was `d8b0f5e9760c`; a different ID means that the model has been updated since.
+You need Python 3.12, [Ollama](https://ollama.com), and about 5 GB of disk space. Docker is needed only for uploads, caching, and monitoring, or to [run everything in Docker](#run-everything-in-docker) without installing Python. The results were measured with Python 3.12.10 on Windows, with an 8 GB NVIDIA GPU. The latest [answer quality](#answer-quality) used Ollama 0.40.26 and the [faster version of the model](#use-the-faster-model), and the earlier results Ollama 0.40.15. The model uses about 4 GB of GPU memory. Its ID in `ollama list` was `d8b0f5e9760c`; a different ID means that the model has been updated since.
 
 With Ollama running, on Windows in PowerShell:
 
@@ -86,6 +99,20 @@ cp .env.example .env
 Open [http://127.0.0.1:8501](http://127.0.0.1:8501) and sign in as one of the demo users, whose passwords are in `.runtime/demo-users.txt`. The first question downloads about 79 MB of embedding weights, which later runs reuse.
 
 The other commands in this guide are written for PowerShell. On macOS or Linux, use `.venv/bin/python` instead of `.\.venv\Scripts\python.exe`.
+
+### Use the faster model
+
+This version of the same model also predicts the next token and checks it (multi-token prediction). It answered as many benchmark questions correctly and is faster when one question runs at a time. See [Speed](#speed). It is a 4.1 GB download. With it loaded, about 5 GB of GPU memory was in use, including other programs.
+
+```powershell
+ollama pull qwen3.5:4b-mtp-q4_K_M
+```
+
+Then set it in `.env` and restart the app:
+
+```dotenv
+POLICY_MODEL=qwen3.5:4b-mtp-q4_K_M
+```
 
 ### Run everything in Docker
 
@@ -138,7 +165,7 @@ Users, uploads, and the audit log are kept in Docker volumes, separate from thos
 
 Settings are read from `.env` in the repository root. [.env.example](.env.example) lists every variable with its default, including the model, Ollama host, token limits, temperature, seed, and timeout.
 
-Process environment variables override `.env`. Restart the app after changing a setting. All three agents use the same model, which must already be installed in Ollama.
+Process environment variables override `.env`. Restart the app after changing a setting. All agents use the same model, which must already be installed in Ollama.
 
 ## Users and permissions
 
@@ -267,7 +294,17 @@ There are also three smaller sets:
 
 All commands except the search score need Ollama. Results and traces are written to `results/`.
 
-The results below were measured on 26 December 2026 with prompt version 3. Version 4 changed one example in the researcher's prompt to reduce unnecessary questions, and the full benchmark has not been repeated since. The raw data, except for the load test, is in [results/baselines/](results/baselines/).
+For the complete answers, the summary shows three numbers for each half:
+
+| Field | Meaning |
+|---|---|
+| `correct_without_unneeded_question` | The main score: the answer is right, and the user was not asked for nothing |
+| `correct` | The final answer is right, even if the user was asked an unnecessary question first |
+| `unneeded_questions` | How often the assistant asked although it had what it needed |
+
+Nine questions that led to unnecessary questions before have a prepared reply, so the run can continue. If the assistant asks an unnecessary question anywhere else, that run stops and counts as wrong, so `correct` can be slightly too low.
+
+The latest answer quality, the speed, and the first load test table were measured on 31 December 2026. The other results are from 26 December 2026 with prompt version 3, and their raw data, except for the load test, is in [results/baselines/](results/baselines/). Version 4 changed one example in the researcher's prompt, which did not clearly reduce unnecessary questions. Version 5 removed output that was not needed. Version 6 lets the researcher search again, and the verifier became optional at the same time.
 
 ### Questions and policies
 
@@ -284,12 +321,35 @@ Half of each category is for tuning, and the other half is held out to confirm a
 
 ### Answer quality
 
+Two runs of all 80 questions with prompt version 6, without the verifier, and with the [faster version of the model](#use-the-faster-model):
+
+| | Tuning | Held-out | All |
+|---|---:|---:|---:|
+| Correct, without an unnecessary question | 34 and 34 of 40 | 33 and 32 of 40 | **67 and 66 of 80** |
+| Final answer correct | 35 and 35 of 40 | 34 and 33 of 40 | 69 and 68 of 80 |
+
+These are the 27 outcomes that were not fully correct, out of 160:
+
+| Outcome | Count |
+|---|---:|
+| Listed every case instead of asking which one applies | 10 |
+| Asked an unnecessary question | 7 |
+| Answered although no policy covers the question | 4 |
+| Found no answer although a policy has one | 3 |
+| Left out a requested part | 3 |
+
+All answers were also read once. None contained an invented number, but some applied a rule to a case it does not cover. Three of these were scored as correct: in both runs, the bus ticket answer also asked for receipts and an approval that belong to travel expenses, and in one run, wedding leave got the notice period of annual leave. With the verifier turned on, the bus ticket answer was still accepted.
+
+#### Earlier runs
+
+These runs used prompt version 3:
+
 | Two runs of each half | Correct |
 |---|---:|
 | Tuning questions | 31 and 33 of 40 |
 | Held-out questions | 33 and 32 of 40 |
 
-The [three-agent comparison](#why-three-agents) used separate runs, so its numbers differ slightly. These are the 31 outcomes that were not correct, out of 160:
+The [comparison with one agent](#why-two-agents) used separate runs, so its numbers differ slightly. These are the 31 outcomes that were not correct, out of 160:
 
 | Outcome | Count |
 |---|---:|
@@ -300,7 +360,9 @@ The [three-agent comparison](#why-three-agents) used separate runs, so its numbe
 
 All answers were also read once. None contained an invented rule, number, or responsibility, but one left out a condition.
 
-The verifier was also tested alone, on 18 good drafts and 18 with a planted mistake. In three runs it accepted 16, 17, and 18 of the good ones, and rejected all the bad ones. Explaining its reasons before giving a verdict made it stricter, and clearer rules stopped it from rejecting good drafts. This did not measurably change the complete answers: the average went from 62.5 to 64.5 of 80, which is within the normal variation between runs.
+#### Verifier
+
+The verifier was also tested alone, on 18 good drafts and 18 with a planted mistake. In three runs it accepted 16, 17, and 18 of the good ones, and rejected all the bad ones. Four more drafts list every case instead of asking which one applies. This is its weak spot: the latest version rejected only one of them in both of its runs, and otherwise did as well as before (17 and 18 good drafts accepted, all 18 planted mistakes rejected). Explaining its reasons before giving a verdict made it stricter, and clearer rules stopped it from rejecting good drafts. This did not measurably change the complete answers: the average went from 62.5 to 64.5 of 80, which is within the normal variation between runs.
 
 ### Search
 
@@ -313,9 +375,36 @@ These scores cover the 62 questions that the policies can answer, searched with 
 
 Search caused only three of the wrong outcomes in the first run, so hybrid search or reranking could improve only a few answers.
 
+### Speed
+
+About 85% of the model's time goes into writing its output, so all three changes reduce that. Each row is one run of the 80 questions, with four at once:
+
+| Version | Correct | Median time | Tokens written per question |
+|---|---:|---:|---:|
+| `qwen3.5:4b`, prompt version 4 | 61 | 14.6 s | not compared |
+| Faster version of the model, prompt version 4 | 61 | 13.6 s | 488 |
+| Faster version of the model, prompt version 5 | 62 | 11.8 s | 401 |
+| The same, without the verifier | 62 | 7.6 s | not compared |
+
+- **Faster version of the model:** nine recorded model calls took 17.9 instead of 22.4 seconds one at a time. With four at once there was no gain (10.4 and 9.9 seconds).
+- **Prompt version 5:** the researcher and verifier write a question for the user only when they need to ask. Before, they filled in an empty one every time.
+
+The scores differ by less than the normal variation between runs, so the changes made the assistant faster, not better.
+
+With one question at a time and the model already loaded, the current version took a median of 3.2 seconds for eight clear questions, instead of 5.6 with the verifier and prompt version 5. An earlier version took 8.8 seconds on average, with different questions, and 98.8% of that was the model.
+
 ### Load test
 
-Questions arrived for 90 seconds, about 2.5 times faster than the model could answer them. The limit lets two more questions wait.
+Questions arrived for 90 seconds, about 1.8 times faster than the model could answer them, with four at once. The limit lets two more questions wait. These runs used prompt version 5 with the verifier, so the current version should answer more per minute:
+
+| Scenario | Answered | Refused | Median | 95th percentile | Answered per minute |
+|---|---:|---:|---:|---:|---:|
+| No limit | 61 | 0 | 43.9 s | 75.8 s | 22.1 |
+| Limit | 36 | 24 | 15.0 s | 20.2 s | 21.3 |
+
+The limit does not make the model faster. It does about the same amount of work, but refuses the extra questions almost at once instead of letting everyone wait. To repeat the test, see `scripts/load_test.py --help`.
+
+An earlier version, with `qwen3.5:4b` and prompt version 3, was also tested with one question at a time and with the answer cache. Questions arrived about 2.5 times faster than that version could answer them:
 
 | Questions at once | Scenario | Answered | Refused | Median | 95th percentile | Answered per minute |
 |---:|---|---:|---:|---:|---:|---:|
@@ -325,15 +414,12 @@ Questions arrived for 90 seconds, about 2.5 times faster than the model could an
 | 4 | Limit | 28 | 33 | 20.7 s | 25.1 s | 15.7 |
 | 4 | Limit and answer cache | 50 | 11 | 10.0 s | 22.8 s | 28.7 |
 
-The limit does not make the model faster. It does the same amount of work, but refuses the extra questions within milliseconds instead of letting everyone wait. To repeat the test, see `scripts/load_test.py --help`.
-
-With one question at a time, an earlier version took 8.8 seconds on average, and 98.8% of that was the model.
-
 ### Limits of these results
 
 - The policies, questions, and expected facts were written together, so they are more consistent than real ones. Nobody else reviewed them.
 - The held-out questions are about the same policies, and their failures were read while the question set was checked. New documents and questions would be a fairer test.
-- Most load test scenarios ran once, with 31 to 61 questions, so the 95th percentiles are approximate. Only 12 different questions were used, which helps the cache.
+- The latest version ran only twice on the 80 questions and most others once, so a difference of a few answers is not meaningful.
+- Most load test scenarios ran once, with 31 to 61 questions sent, so the 95th percentiles are approximate. Only 12 different questions were used, which helps the cache.
 
 ## Monitoring
 
