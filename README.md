@@ -44,16 +44,7 @@ Built with LangGraph, LangChain, Ollama, Chroma, FastAPI, Celery, RabbitMQ, and 
 
 The number of agents was decided by testing on the same 80 questions.
 
-**The researcher and the writer are separate.** When one agent had to decide and write, it asked the user too many unnecessary questions. The table shows the 40 held-out questions, which were not used to adjust the prompts, in two runs of an earlier version:
-
-| Version | Correct of 40 | Unnecessary questions to the user | Model calls |
-|---|---:|---:|---:|
-| **Researcher, writer, verifier** | **32 and 31** | 6 and 3 | about 4 |
-| One agent that decides and writes, plus the verifier | 25 and 24 | 11 and 12 | about 2 |
-| One agent, no verifier | 25 and 26 | 11 and 9 | about 1 |
-
-The simpler versions also used a different prompt and searched with the user's own words, so the number of agents is not the only difference.
-
+**The researcher and the writer are separate.** When one agent had to decide and write, it asked the user too many unnecessary questions. 
 **The verifier is optional.** Without it, the score stayed the same and answers were about 40% faster. **The researcher can search again** once, with other words, when the first search missed something. These are all 80 questions, with four at once:
 
 | Version | Correct of 80 | Median time |
@@ -68,7 +59,7 @@ Code always checks that the cited sources exist, but not that the answer says th
 
 ## Getting started
 
-You need Python 3.12, [Ollama](https://ollama.com), and about 5 GB of disk space. Docker is needed only for uploads, caching, and monitoring, or to [run everything in Docker](#run-everything-in-docker) without installing Python. The results were measured with Python 3.12.10 on Windows, with an 8 GB NVIDIA GPU. The latest [answer quality](#answer-quality) used Ollama 0.40.26 and the [faster version of the model](#use-the-faster-model), and the earlier results Ollama 0.40.15. The model uses about 4 GB of GPU memory. Its ID in `ollama list` was `d8b0f5e9760c`; a different ID means that the model has been updated since.
+You need Python 3.12, [Ollama](https://ollama.com), and about 5 GB of disk space. Docker is needed only for uploads, caching, and monitoring, or to [run everything in Docker](#run-everything-in-docker) without installing Python. The results were measured with Python 3.12.10 on Windows, with an 8 GB NVIDIA GPU. The latest [answer quality](#answer-quality) used Ollama 0.40.26 and the [faster version of the model](#use-the-faster-model). The model uses about 4 GB of GPU memory.
 
 With Ollama running, on Windows in PowerShell:
 
@@ -360,10 +351,6 @@ The [comparison with one agent](#why-two-agents) used separate runs, so its numb
 
 All answers were also read once. None contained an invented rule, number, or responsibility, but one left out a condition.
 
-#### Verifier
-
-The verifier was also tested alone, on 18 good drafts and 18 with a planted mistake. In three runs it accepted 16, 17, and 18 of the good ones, and rejected all the bad ones. Four more drafts list every case instead of asking which one applies. This is its weak spot: the latest version rejected only one of them in both of its runs, and otherwise did as well as before (17 and 18 good drafts accepted, all 18 planted mistakes rejected). Explaining its reasons before giving a verdict made it stricter, and clearer rules stopped it from rejecting good drafts. This did not measurably change the complete answers: the average went from 62.5 to 64.5 of 80, which is within the normal variation between runs.
-
 ### Search
 
 These scores cover the 62 questions that the policies can answer, searched with the user's own words. The agents see the first three results.
@@ -416,10 +403,8 @@ An earlier version, with `qwen3.5:4b` and prompt version 3, was also tested with
 
 ### Limits of these results
 
-- The policies, questions, and expected facts were written together, so they are more consistent than real ones. Nobody else reviewed them.
+- The policies, questions, and expected facts were written together, so they are more consistent than real ones.
 - The held-out questions are about the same policies, and their failures were read while the question set was checked. New documents and questions would be a fairer test.
-- The latest version ran only twice on the 80 questions and most others once, so a difference of a few answers is not meaningful.
-- Most load test scenarios ran once, with 31 to 61 questions sent, so the 95th percentiles are approximate. Only 12 different questions were used, which helps the cache.
 
 ## Monitoring
 
