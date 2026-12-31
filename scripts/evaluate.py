@@ -213,6 +213,7 @@ def main():
     report["results"] = rows
     stamp = time.strftime("%Y%m%d-%H%M%S")
     output = ROOT / f"results/benchmark-{args.target}-{stamp}.json"
+    output.parent.mkdir(exist_ok=True)
     output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["summary"], indent=2))
     print(f"Saved {output}")
