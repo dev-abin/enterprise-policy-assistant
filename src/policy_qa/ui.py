@@ -44,7 +44,7 @@ def render_answer(message):
 
 def sign_out():
     """Forget the user and everything they asked."""
-    for key in ("user_name", "messages", "run"):
+    for key in ("user_name", "messages", "run", "sent"):
         st.session_state.pop(key, None)
 
 
@@ -138,6 +138,7 @@ def main():
     for key, default in (
         ("messages", []),
         ("run", None),
+        ("sent", None),
         ("index", None),
         ("llm", None),
         ("cache", None),
@@ -156,9 +157,12 @@ def main():
                 render_answer(message)
             else:
                 st.markdown(message["text"])
+    # Sending a message shows it first. The page then runs again to answer it.
+    sent, st.session_state.sent = st.session_state.sent, None
+    # Without choices while answering, because a click would interrupt the script.
     controls = st.empty()
     choice = None
-    if run and run.pending:
+    if run and run.pending and not sent:
         with controls.container():
             st.info(
                 "Waiting for your clarification. Choose an option or type your own reply."
@@ -178,23 +182,27 @@ def main():
                 st.rerun()
 
     typed = st.chat_input(
-        "Reply to the clarification"
+        "Answering your question..."
+        if sent
+        else "Reply to the clarification"
         if run and run.pending
         else "Ask about a company policy",
+        disabled=bool(sent),
     )
-    text = choice or typed
-    if not text or not text.strip():
-        return
-    if len(text) > 2000:
-        st.error("Please keep your message within 2,000 characters.")
-        return
-    st.session_state.messages.append({"role": "user", "text": text})
-    # A click during processing would interrupt the script and lose the answer.
-    controls.empty()
+    if not sent:
+        text = choice or typed
+        if not text or not text.strip():
+            return
+        if len(text) > 2000:
+            st.error("Please keep your message within 2,000 characters.")
+            return
+        st.session_state.messages.append({"role": "user", "text": text})
+        st.session_state.sent = text
+        st.rerun()
     try:
         with st.spinner("Checking policy evidence..."):
             if run and run.pending:
-                run.resume(text)
+                run.resume(sent)
             else:
                 if st.session_state.index is None:
                     st.session_state.cache = open_cache()
@@ -210,21 +218,22 @@ def main():
                     user=user,
                 )
                 st.session_state.run = run
-                run.start(text)
-        if run.pending:
-            st.session_state.messages.append(
-                {"role": "assistant", "text": run.pending["question"]}
-            )
-        else:
-            final = run.state["final"]
-            sources = [
-                e
-                for e in run.state.get("evidence", [])
-                if e["chunk_id"] in final["source_ids"]
-            ]
-            st.session_state.messages.append(
-                {"role": "assistant", "text": final["answer"], "sources": sources}
-            )
+                run.start(sent)
+            # Saved before the spinner ends, so that a click cannot lose the answer.
+            if run.pending:
+                st.session_state.messages.append(
+                    {"role": "assistant", "text": run.pending["question"]}
+                )
+            else:
+                final = run.state["final"]
+                sources = [
+                    e
+                    for e in run.state.get("evidence", [])
+                    if e["chunk_id"] in final["source_ids"]
+                ]
+                st.session_state.messages.append(
+                    {"role": "assistant", "text": final["answer"], "sources": sources}
+                )
     except Exception:
         logger.exception("Policy question failed")
         st.session_state.messages.append(

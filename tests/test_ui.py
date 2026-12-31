@@ -263,29 +263,51 @@ def test_ui_repeated_clarification_shows_only_the_new_options(monkeypatch):
     assert not at.exception
 
 
-def test_ui_hides_choices_while_processing(monkeypatch):
+def test_ui_shows_the_message_and_locks_the_page_while_answering(monkeypatch):
     at = app(monkeypatch)
     at.chat_input[0].set_value("When should I claim?").run()
-    cleared = []
-    empty = ui.st.empty
+    shown = []
+    monkeypatch.setattr(ui.st, "markdown", lambda text, **_: shown.append(text))
+    chat_input, button = ui.st.chat_input, ui.st.button
+    inputs, buttons = [], []
 
-    def tracked_empty():
-        placeholder = empty()
-        clear = placeholder.empty
-        placeholder.empty = lambda: cleared.append(True) or clear()
-        return placeholder
+    def tracked_input(label, disabled=False):
+        inputs.append(disabled)
+        return chat_input(label, disabled=disabled)
+
+    def tracked_button(label, **kwargs):
+        buttons.append(label)
+        return button(label, **kwargs)
 
     resume = FakeRun.resume
 
     def check_then_resume(self, text="", cancel=False):
-        assert cleared
+        assert shown[-1] == "Travel"
+        assert inputs[-1]
+        # The choices were drawn when one was clicked, but not again after that.
+        assert buttons.count("Travel") == 1
         resume(self, text, cancel)
 
-    monkeypatch.setattr(ui.st, "empty", tracked_empty)
+    monkeypatch.setattr(ui.st, "chat_input", tracked_input)
+    monkeypatch.setattr(ui.st, "button", tracked_button)
     monkeypatch.setattr(FakeRun, "resume", check_then_resume)
     at.main.button[0].click().run()
     assert FakeRun.calls[-1] == ("resume", "Travel", False)
     assert at.session_state["messages"][-1]["text"] == "30 calendar days"
+    assert not at.chat_input[0].disabled
+    assert not at.exception
+
+
+def test_ui_unlocks_after_an_error(monkeypatch):
+    at = app(monkeypatch)
+
+    def fail(self, text):
+        raise RuntimeError
+
+    monkeypatch.setattr(FakeRun, "start", fail)
+    at.chat_input[0].set_value("When?").run()
+    assert "couldn't process" in at.session_state["messages"][-1]["text"]
+    assert not at.chat_input[0].disabled
 
 
 def upload(at, name, text):
